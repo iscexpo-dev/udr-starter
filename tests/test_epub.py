@@ -400,7 +400,7 @@ class TestRegistryAndRendering:
             p.metadata.name for p in ParserRegistry.builtin().parsers()
         ]
         assert names == [
-            "docx", "epub", "html", "markdown", "pdf", "plaintext"
+            "docx", "epub", "html", "image", "markdown", "pdf", "plaintext"
         ]
 
     def test_renders_light_and_dark(self) -> None:

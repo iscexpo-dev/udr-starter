@@ -44,6 +44,8 @@ dev = [
 udr-design = "udr_core.design.cli:main"
 udr-render = "udr_core.theme.cli:main"
 udr-convert = "udr_core.parsers.cli:main"
+udr-report = "udr_core.report:main"
+udr-export = "udr_core.exporters.cli:main"
 
 [project.entry-points."udr.plugins"]
 # Third-party plugin distributions register a factory or plugin class here.

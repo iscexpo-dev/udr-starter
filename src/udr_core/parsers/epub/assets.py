@@ -13,6 +13,7 @@ import hashlib
 import posixpath
 import re
 import zipfile
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -22,6 +23,18 @@ from udr_core.models.assets import Asset
 
 if TYPE_CHECKING:
     pass
+
+#: Exceptions ``ZipFile.read``/``open`` can raise on corrupt members —
+#: encrypted data (``RuntimeError``), bad structure (``BadZipFile``),
+#: deflate failures (``zlib.error``), truncation (``EOFError``), and
+#: unsupported compression methods (``NotImplementedError``).
+ZIP_MEMBER_ERRORS = (
+    RuntimeError,
+    zipfile.BadZipFile,
+    zlib.error,
+    EOFError,
+    NotImplementedError,
+)
 
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
 
@@ -107,7 +120,7 @@ def materialize(
         return asset.uri
     try:
         blob = archive.read(member)
-    except (RuntimeError, zipfile.BadZipFile) as exc:
+    except ZIP_MEMBER_ERRORS as exc:
         warn("asset-unreadable", f"Asset {member!r} unreadable: {exc}")
         return asset.uri
     if len(blob) > max_member_bytes:

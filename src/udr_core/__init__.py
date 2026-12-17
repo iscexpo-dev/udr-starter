@@ -1,5 +1,13 @@
 """Unified Document Representation core package."""
 
+from udr_core.assets import (
+    AssetError,
+    AssetStore,
+    DirectoryAssetStore,
+    FileUriAssetStore,
+    populate_checksums,
+    resolve_asset_bytes,
+)
 from udr_core.design import (
     DesignDocument,
     DesignFinding,
@@ -17,6 +25,13 @@ from udr_core.design import (
     resolve_token,
     to_css_variables,
     to_dtcg,
+)
+from udr_core.exporters import (
+    ExporterError,
+    ExporterRegistry,
+    HtmlExporter,
+    MarkdownExporter,
+    PlaintextExporter,
 )
 from udr_core.models import (
     Asset,
@@ -48,6 +63,7 @@ from udr_core.parsers import (
     ParserRegistry,
 )
 from udr_core.parsers.html import HtmlOptions, HtmlParser
+from udr_core.parsers.image import ImageOptions, ImageParser
 from udr_core.parsers.markdown import MarkdownOptions, MarkdownParser
 from udr_core.plugins import (
     ExporterPlugin,
@@ -57,7 +73,9 @@ from udr_core.plugins import (
     UDRPlugin,
     discover_plugin_entry_points,
 )
+from udr_core.processors import OcrProcessor, ProcessorRegistry
 from udr_core.registry import UDRRegistry
+from udr_core.report import provenance_report
 from udr_core.theme import (
     HTMLRenderer,
     RenderError,
@@ -78,6 +96,8 @@ __version__ = "0.2.0"
 
 __all__ = [
     "Asset",
+    "AssetError",
+    "AssetStore",
     "BaseParser",
     "DesignDocument",
     "DesignFinding",
@@ -85,6 +105,10 @@ __all__ = [
     "DesignLintReport",
     "DesignSection",
     "DesignSystem",
+    "DirectoryAssetStore",
+    "ExporterError",
+    "ExporterRegistry",
+    "FileUriAssetStore",
     "ThemeDesignReference",
     "ThemeManifest",
     "export_design_system",
@@ -102,11 +126,16 @@ __all__ = [
     "ExtensionItem",
     "GroupItem",
     "HTMLRenderer",
+    "HtmlExporter",
     "HtmlOptions",
     "HtmlParser",
+    "ImageOptions",
+    "ImageParser",
     "LayoutReference",
+    "MarkdownExporter",
     "MarkdownOptions",
     "MarkdownParser",
+    "OcrProcessor",
     "Page",
     "ParseError",
     "ParserContext",
@@ -115,11 +144,16 @@ __all__ = [
     "ParserPlugin",
     "ParserRegistry",
     "PictureItem",
+    "PlaintextExporter",
     "PluginManifest",
     "ProcessorPlugin",
+    "ProcessorRegistry",
     "ProvenanceRecord",
+    "populate_checksums",
+    "provenance_report",
     "RenderError",
     "ResolvedTheme",
+    "resolve_asset_bytes",
     "SectionItem",
     "Source",
     "TableCell",

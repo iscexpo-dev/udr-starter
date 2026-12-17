@@ -68,23 +68,24 @@ Critical acceptance criterion: **the same UDR document must render through diffe
 
 ## Issue 7 — Image/OCR ingestion (M4.7)
 
-- [ ] Image parser: dimensions/media type -> `Asset` + `PictureItem`; EXIF orientation noted in metadata.
-- [ ] OCR as a **ProcessorPlugin**, not a parser: `ocr` processor wraps an image-only document, emits text items + provenance (`extraction_method="ocr"`, confidence where available).
-- [ ] Optional `pytesseract`/`easyocr` integration behind explicit plugin install; never a hard dependency.
+- [x] Image parser (`parsers/image/`): magic-byte sniffing -> media type + dimensions for PNG/JPEG/GIF/BMP/WebP/TIFF (AVIF/HEIC media type only); JPEG EXIF orientation (tag 0x0112) -> `metadata.exif_orientation`; bytes stored via `assets_dir` or `data:` URI; `Asset` gets sha256/byte_size/width/height; output is `PictureItem` + provenance (`extraction_method="image"`). Unrecognized blobs still produce an asset + `unrecognized-image` warning.
+- [x] Processor infrastructure (`processors/`): `ProcessorRegistry` + `ProcessorPlugin` contract — processors deep-copy the input `Document`, append `TransformationRecord`, never mutate sources. `udr-convert --process NAME [--process-options JSON]` runs them post-parse.
+- [x] OCR processor (`processors/ocr.py`): `PictureItem` assets resolved to bytes (`data:` URIs, `file:`/local paths; remote URLs never fetched) -> `OcrEngine` protocol -> `TextItem`s inserted after their picture with `extraction_method="ocr"` provenance, engine name, and mean confidence in metadata. Options: `engine`, `min_confidence`, `include_furniture`. Missing/unreadable engines -> structured `metadata.warnings`, never fatal.
+- [x] Optional engines: `TesseractEngine` lazily imports `pytesseract`+Pillow — absent installs degrade to `ocr-engine-missing`; custom engines inject via `OcrProcessor(engines={...})`. No OCR library is a hard dependency.
 
 ## Issue 8 — Asset management and provenance mapping (M4.8)
 
-- [ ] `AssetStore` contract: resolve `asset_id`/`uri` to bytes or paths; local-dir and `file://` implementations.
-- [ ] `--assets-dir` convention for parsers that extract binaries.
-- [ ] Provenance completeness report: `udr-report` CLI listing items lacking provenance (info-level, not errors).
-- [ ] Checksums: populate `Asset.sha256` when bytes are available.
+- [x] `AssetStore` contract (`udr_core/assets.py`): `read(asset) -> bytes` / `path(asset) -> Path | None` protocol; `FileUriAssetStore` resolves paths/`file://`/`data:` URIs, `DirectoryAssetStore` resolves by filename inside a directory (path-traversal safe); remote schemes never fetched; `AssetError` carries structured codes.
+- [x] `--assets-dir` convention documented in `PLUGIN_CONTRACT.md`: parsers write extracted binaries there (or `data:` URIs when unset) and always populate `sha256`/`byte_size`/`media_type` — already honored by DOCX/EPUB/image parsers.
+- [x] Provenance completeness report: `udr-report` CLI (`udr_core/report.py`) emits JSON statistics + items lacking provenance + assets lacking checksums; info-level, exit 0 for valid documents.
+- [x] Checksums: `populate_checksums(document, store=...)` fills `sha256`/`byte_size` wherever asset bytes resolve without overwriting parser-reported values.
 
 ## Issue 9 — Interoperability benchmarks (M4.9)
 
-- [ ] Golden corpus: small fixtures per format (PDF, DOCX, HTML, MD, EPUB, image) with expected UDR invariants.
-- [ ] Cross-format render test: same semantic document parsed from Markdown and HTML renders equivalent theme output (structural diff, not byte equality).
-- [ ] Performance smoke: parse+render a representative document under a time budget; record baseline.
-- [ ] Fuzz smoke: mutated/truncated inputs produce `ParseError`, never tracebacks.
+- [x] Golden corpus: `tests/golden/` holds small committed fixtures per format (`sample.md`/`.html`/`.txt`/`.pdf`/`.docx`/`.epub`/`.png`) generated deterministically by `tests/golden/generate.py`; `tests/test_golden.py` asserts schema validity, non-empty provenance on every item resolving to a declared `Source`, asset checksums, and light/dark renderability.
+- [x] Cross-format render test: `sample.md` and `sample.html` encode the same semantic document; `signature()` flattens both to identical (kind, payload) sequences and rendered visible text matches in light and dark variants (structural/text diff, not byte equality).
+- [x] Performance smoke: ~1200-line Markdown document parsed + rendered under a 10s budget (`PERF_BUDGET_SECONDS`); actual baseline is well under 1s on a dev machine.
+- [x] Fuzz smoke: truncations, bit flips, and garbage inputs across all seven parsers must return a `Document` or raise `ParseError` — verified both through `ParserRegistry.parse` and via direct `parser.parse` calls; cross-format garbage feeding included. Found and fixed a real bug: corrupt EPUB deflate data leaked `zlib.error` (now `ZIP_MEMBER_ERRORS` in `epub/assets.py` covers `zlib.error`/`EOFError`/`NotImplementedError` alongside `RuntimeError`/`BadZipFile`).
 
 ## Deferred
 
@@ -96,15 +97,17 @@ Critical acceptance criterion: **the same UDR document must render through diffe
 - EPUB `linear="no"` spine items are included in reading order rather than segregated.
 - XLSX/PPTX/RTF/ODT parsers (same plugin pattern applies later).
 - OCR engine bundling, handwriting recognition, layout-ML table detection.
+- OCR word-level bounding boxes / layout reconstruction (engines return lines only; `OcrLine` has no geometry yet).
+- EXIF orientation auto-application at render time (recorded in metadata only).
 - Parser sandboxing beyond resource limits (parsers are trusted plugin code for now).
 - Round-trip export back to source formats (M5 territory).
 - Streaming/incremental parsing for very large documents.
 
 ## Acceptance criteria
 
-- [ ] `udr-convert` parses at least Markdown, HTML, and PDF fixtures into schema-valid `Document`s.
-- [ ] Every parsed item carries resolvable provenance to a declared `Source`.
-- [ ] Parsed documents render through `udr-default` light and dark variants with zero source re-reads.
-- [ ] Parser plugins are discovered but never auto-imported; loading is explicit.
-- [ ] Malformed inputs raise structured `ParseError`s; fuzz smoke passes.
-- [ ] `pytest`, `ruff check .`, `mypy src/udr_core` clean.
+- [x] `udr-convert` parses at least Markdown, HTML, and PDF fixtures into schema-valid `Document`s. (All seven golden formats covered.)
+- [x] Every parsed item carries resolvable provenance to a declared `Source`. (Asserted per-item in `test_golden.py`.)
+- [x] Parsed documents render through `udr-default` light and dark variants with zero source re-reads.
+- [x] Parser plugins are discovered but never auto-imported; loading is explicit.
+- [x] Malformed inputs raise structured `ParseError`s; fuzz smoke passes.
+- [x] `pytest`, `ruff check .`, `mypy src/udr_core` clean.

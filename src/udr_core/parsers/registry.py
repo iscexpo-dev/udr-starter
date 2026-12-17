@@ -39,6 +39,7 @@ class ParserRegistry:
         from udr_core.parsers.docx import DocxParser
         from udr_core.parsers.epub import EpubParser
         from udr_core.parsers.html import HtmlParser
+        from udr_core.parsers.image import ImageParser
         from udr_core.parsers.markdown import MarkdownParser
         from udr_core.parsers.pdf import PdfParser
         from udr_core.parsers.plaintext import PlainTextParser
@@ -51,6 +52,7 @@ class ParserRegistry:
                 PdfParser(),
                 DocxParser(),
                 EpubParser(),
+                ImageParser(),
             ]
         )
 

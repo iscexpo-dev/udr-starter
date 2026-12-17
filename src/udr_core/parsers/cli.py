@@ -63,6 +63,18 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="explicitly load third-party parser entry points",
     )
+    parser.add_argument(
+        "--process",
+        dest="process_name",
+        default=None,
+        help="run a built-in processor over the parsed document "
+        "(e.g. 'ocr')",
+    )
+    parser.add_argument(
+        "--process-options",
+        default=None,
+        help="processor options as a JSON object, or @path/to/file.json",
+    )
     return parser
 
 
@@ -83,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         options = _load_options(args.options)
+        process_options = _load_options(args.process_options)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"udr-convert: error: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -136,6 +149,30 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return EXIT_INTERNAL
+
+    if args.process_name:
+        from udr_core.processors.registry import (
+            ProcessorError,
+            ProcessorRegistry,
+        )
+
+        try:
+            document = ProcessorRegistry.builtin().process(
+                document,
+                processor_name=args.process_name,
+                options=process_options,
+            )
+        except ProcessorError as exc:
+            error_payload = {
+                "code": exc.code,
+                "message": exc.message,
+                "processor": exc.processor,
+            }
+            print(
+                f"udr-convert: error: {json.dumps(error_payload)}",
+                file=sys.stderr,
+            )
+            return EXIT_PARSE
 
     payload = document.model_dump_json(indent=2) + "\n"
     if args.output:

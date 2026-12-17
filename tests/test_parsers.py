@@ -82,7 +82,9 @@ class TestRegistry:
     def test_builtin_registry_has_plaintext(self) -> None:
         registry = ParserRegistry.builtin()
         names = [p.metadata.name for p in registry.parsers()]
-        assert names == ["docx", "epub", "html", "markdown", "pdf", "plaintext"]
+        assert names == [
+            "docx", "epub", "html", "image", "markdown", "pdf", "plaintext"
+        ]
 
     def test_select_by_extension(self) -> None:
         registry = ParserRegistry.builtin()

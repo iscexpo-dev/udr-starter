@@ -115,17 +115,70 @@ Parser requirements:
 - Raise `ParseError` (code/message/parser/phase/source/page_number/recoverable/details); never leak tracebacks.
 - Parsers do not know how themes render the output.
 
-## Exporter contract
+### Asset storage convention (M4.8)
+
+Parsers that extract binary payloads (DOCX, EPUB, image, …) must never
+embed bytes in the `Document`. When `ParserContext.assets_dir` is set
+(`udr-convert --assets-dir DIR`), write files there and set `Asset.uri`
+to the written path; otherwise embed a `data:` URI so the document stays
+self-contained. Always populate `Asset.sha256`/`byte_size`/`media_type`
+when bytes are available. `udr_core.assets` provides the
+`AssetStore` contract (`read`/`path`) with `FileUriAssetStore`
+(paths, `file://`, `data:`) and `DirectoryAssetStore` (filename lookup
+in a directory) implementations, plus `resolve_asset_bytes` and
+`populate_checksums` helpers. Remote URLs are never fetched.
+
+`udr-report FILE.udr.json` (or `-` for stdin) emits a JSON
+provenance-completeness report: items lacking `ProvenanceRecord`s,
+assets lacking `sha256`, and document statistics. It is informational —
+exit code is 0 for any schema-valid document.
+
+## Exporter contract (M5)
+
+Implemented in `udr_core.exporters`. Exporters subclass
+`BaseExporter[OptionsT]` (or satisfy the `ExporterPlugin` protocol) and
+are registered by name in `ExporterRegistry`:
 
 ```python
-class MyExporter:
-    name = "my-format"
+from typing import BinaryIO, ClassVar
+from pydantic import BaseModel
+from udr_core.exporters.base import BaseExporter, ExporterOptions
+from udr_core.models.document import Document
 
-    def export(self, document, destination, *, options=None) -> None:
+class CsvOptions(ExporterOptions):
+    model_config = {"extra": "forbid"}
+    delimiter: str = ","
+
+class CsvExporter(BaseExporter[CsvOptions]):
+    name: ClassVar[str] = "csv"
+    options_model: ClassVar[type[BaseModel]] = CsvOptions
+
+    def export(
+        self,
+        document: Document,
+        destination: BinaryIO,
+        *,
+        options: CsvOptions,
+    ) -> None:
+        # write bytes to destination; never mutate ``document``
         ...
 ```
 
-Exporters should document fidelity limits and unsupported item kinds. They must not mutate the input document.
+`ExporterRegistry.export(document, destination, *, exporter_name,
+options)` validates options against `options_model` (`extra="forbid"`
+recommended) and wraps unexpected exceptions in `ExporterError` with
+structured codes (`unknown-exporter`, `exporter-required`,
+`invalid-options`, `exporter-error`). `guess_exporter_for_path` maps
+output suffixes to built-in exporters.
+
+Built-ins: `markdown` (GFM), `html` (semantic HTML5), `plaintext`.
+CLI: `udr-export INPUT.udr.json [-o out.ext] [--exporter NAME]
+[--exporter-options JSON|@file]`; the exporter is inferred from the
+output suffix when `-o` is given.
+
+Exporters should document fidelity limits and unsupported item kinds.
+They must not mutate the input document and must never fetch remote
+asset URIs.
 
 ## Processor contract
 

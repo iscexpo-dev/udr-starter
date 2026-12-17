@@ -4,7 +4,7 @@
 
 The design borrows the *separation of concerns* behind WordPress: a stable core owns the content contract; plugins add capabilities; themes control presentation. Themes must never mutate document semantics.
 
-> Status: **alpha / package v0.2.0**. The document schema remains v0.1.0; the package includes the portable design-system layer (M2), the theme runtime with an HTML renderer (M3), and document ingestion for plain text, Markdown, HTML, PDF, DOCX, and EPUB via the parser plugin API (M4.1–M4.6). Image/OCR ingestion, a PDF renderer, plugin sandboxing, and migration tooling remain future milestones.
+> Status: **alpha / package v0.2.0**. The document schema remains v0.1.0; the package includes the portable design-system layer (M2), the theme runtime with an HTML renderer (M3), and document ingestion for plain text, Markdown, HTML, PDF, DOCX, EPUB, and images via the parser plugin API, plus a processor pipeline (OCR-ready), asset management/provenance reporting, a golden corpus with cross-format equivalence/perf/fuzz smoke tests (M4.1–M4.9), and round-trip export to Markdown/HTML/plain text via `udr-export` (M5). A PDF renderer, plugin sandboxing, and migration tooling remain future milestones.
 
 ## Goals
 

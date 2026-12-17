@@ -31,6 +31,7 @@ from udr_core.parsers.base import (
     ParserMetadata,
 )
 from udr_core.parsers.epub.assets import (
+    ZIP_MEMBER_ERRORS,
     materialize,
     media_type_for,
     member_for_uri,
@@ -228,7 +229,7 @@ class EpubParser(BaseParser):
             return None
         try:
             blob = archive.read(member)
-        except (RuntimeError, zipfile.BadZipFile) as exc:
+        except ZIP_MEMBER_ERRORS as exc:
             warnings.add("member-unreadable", f"{what} {member!r}: {exc}")
             return None
         if len(blob) > max_bytes:
