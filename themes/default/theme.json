@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "udr-default",
+  "version": "0.1.0",
+  "theme_api_version": "0.1",
+  "description": "Placeholder manifest for the future built-in default theme.",
+  "parent": null,
+  "templates": {
+    "document": "templates/document.html",
+    "section": "templates/section.html",
+    "text": "templates/text.html",
+    "table": "templates/table.html",
+    "picture": "templates/picture.html"
+  },
+  "tokens": {
+    "font_family": "system-ui, sans-serif",
+    "font_size": "10pt",
+    "line_height": 1.45,
+    "page_margin": "20mm"
+  }
+}

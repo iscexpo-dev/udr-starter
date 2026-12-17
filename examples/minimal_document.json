@@ -1,0 +1,35 @@
+{
+  "schema_version": "0.1.0",
+  "title": "Minimal UDR example",
+  "language": "en",
+  "sources": [
+    {
+      "id": "source-1",
+      "filename": "example.txt",
+      "media_type": "text/plain"
+    }
+  ],
+  "assets": [],
+  "pages": [],
+  "items": [
+    {
+      "kind": "section",
+      "id": "f5d3c6e0-83a6-4450-95c4-957bb69c5d1e",
+      "title": "Introduction",
+      "level": 1,
+      "children": ["b9f5a812-401e-4fe4-a25c-6542742a0f90"]
+    },
+    {
+      "kind": "text",
+      "id": "b9f5a812-401e-4fe4-a25c-6542742a0f90",
+      "text": "Hello, unified document representation.",
+      "role": "paragraph",
+      "layer": "body"
+    }
+  ],
+  "body": ["f5d3c6e0-83a6-4450-95c4-957bb69c5d1e"],
+  "furniture": [],
+  "unplaced": [],
+  "transformations": [],
+  "metadata": {}
+}

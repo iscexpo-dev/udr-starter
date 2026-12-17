@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "udr-core"
+version = "0.1.0"
+description = "An extensible, Pydantic-based unified document representation."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "UDR Contributors" }]
+keywords = ["document", "pydantic", "document-ai", "interoperability", "schema"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Text Processing",
+]
+dependencies = ["pydantic>=2.7,<3.0"]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.2",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "pytest>=8.0",
+  "pytest-cov>=5.0",
+  "ruff>=0.6",
+]
+
+[project.entry-points."udr.plugins"]
+# Third-party plugin distributions register a factory or plugin class here.
+# Example: example = "udr_example_plugin:ExamplePlugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/udr_core"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+plugins = ["pydantic.mypy"]
+strict = true
+mypy_path = "src"
+
+[tool.coverage.run]
+branch = true
+source = ["udr_core"]
