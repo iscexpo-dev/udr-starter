@@ -1121,6 +1121,11 @@
           "title": "Italic",
           "type": "boolean"
         },
+        "underline": {
+          "default": false,
+          "title": "Underline",
+          "type": "boolean"
+        },
         "code": {
           "default": false,
           "title": "Code",
