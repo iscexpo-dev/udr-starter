@@ -36,6 +36,7 @@ from udr_core.models.elements import (
     TextItem,
 )
 from udr_core.models.inline import TextRun
+from udr_core.urls import safe_image_src, safe_link
 
 
 class MarkdownOptions(ExporterOptions):
@@ -64,14 +65,19 @@ def _escape(text: str) -> str:
 def _run_markdown(run: TextRun) -> str:
     text = run.text
     if run.image is not None:
+        src = safe_image_src(run.image)
+        if src is None:
+            return _escape(run.image_alt or "")
         alt = _escape(run.image_alt or "")
-        return f"![{alt}]({run.image})"
+        return f"![{alt}]({src})"
     if run.code:
         return f"`{text}`"
     out = _escape(text)
     if run.link is not None:
-        title = f' "{run.link_title}"' if run.link_title else ""
-        out = f"[{out}]({run.link}{title})"
+        href = safe_link(run.link)
+        if href is not None:
+            title = f' "{run.link_title}"' if run.link_title else ""
+            out = f"[{out}]({href}{title})"
     if run.bold:
         out = f"**{out}**"
     if run.italic:
@@ -272,8 +278,9 @@ class MarkdownExporter(BaseExporter[MarkdownOptions]):
     ) -> None:
         asset = assets.get(item.asset_id)
         uri = (asset.uri if asset is not None else None) or item.asset_id
+        src = safe_image_src(uri)
         alt = _escape(item.alt_text or "")
-        lines = [f"![{alt}]({uri})"]
+        lines = [f"![{alt}]({src})"] if src else [alt]
         if item.caption:
             lines.append(f"*{_escape(item.caption)}*")
         blocks.append(self._indent("\n".join(lines), indent))

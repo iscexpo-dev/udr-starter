@@ -21,6 +21,7 @@ from udr_core.renderers.pdf.fonts import (
     PdfFont,
     escape_pdf_text,
 )
+from udr_core.urls import is_safe_link
 
 
 @dataclass
@@ -126,7 +127,12 @@ class _Page:
         uri: str,
     ) -> None:
         """Register a URI link annotation over a top-left-space rect."""
-        if uri and x1 > x0 and y1_top > y0_top:
+        if (
+            uri
+            and is_safe_link(uri)
+            and x1 > x0
+            and y1_top > y0_top
+        ):
             self.links.append((x0, y0_top, x1, y1_top, uri))
 
     def image(

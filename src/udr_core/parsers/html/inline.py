@@ -16,6 +16,7 @@ from urllib.parse import urljoin
 
 from udr_core.models.inline import TextRun
 from udr_core.parsers.html.dom import DROP_TAGS, Node
+from udr_core.urls import is_safe_image_src, is_safe_link
 
 _WS_RE = re.compile(r"\s+")
 
@@ -145,7 +146,7 @@ def _walk(node: Node | str, builder: _Builder) -> None:
         return
     if tag == "img":
         src = _resolve(node.attr("src") or "", builder.base_url)
-        if not src:
+        if not src or not is_safe_image_src(src):
             # No usable source: keep the alt text as plain content.
             builder.append(node.attr("alt") or "")
             return
@@ -225,7 +226,7 @@ def _child_style(tag: str, node: Node, builder: _Builder) -> _Style | None:
         if href is None:
             return None
         resolved = _resolve(href, builder.base_url)
-        if _unsafe_link_scheme(resolved):
+        if not is_safe_link(resolved):
             return None
         return _Style(
             bold=style.bold,
@@ -235,20 +236,6 @@ def _child_style(tag: str, node: Node, builder: _Builder) -> _Style | None:
             link=(resolved, node.attr("title")),
         )
     return None
-
-
-_UNSAFE_LINK_SCHEMES = ("javascript:", "vbscript:", "data:")
-_CONTROL_RE = re.compile(r"[\x00-\x20\x7f]")
-
-
-def _unsafe_link_scheme(url: str) -> bool:
-    """True for link targets that must never become clickable markup.
-
-    Browsers ignore ASCII whitespace and control characters inside URL
-    schemes, so ``java\\tscript:`` is as dangerous as ``javascript:``.
-    """
-    head = _CONTROL_RE.sub("", url.lower())
-    return head.startswith(_UNSAFE_LINK_SCHEMES)
 
 
 def _resolve(url: str, base_url: str | None) -> str:

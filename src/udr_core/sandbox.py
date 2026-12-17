@@ -19,6 +19,12 @@ Platform notes: POSIX ``fork`` is preferred (no pickling of ``fn``
 needed); ``spawn`` works when ``fn`` and args are picklable. Memory
 limits require ``resource`` (Unix); they are skipped silently on
 platforms without it.
+
+Security model: this is *resource isolation*, not a security boundary.
+The child shares the parent's filesystem, network, and credentials —
+a malicious callable is not contained. ``max_memory_mb`` is
+best-effort (``RLIMIT_AS`` where supported). For untrusted code, use
+OS-level isolation (container/VM/seccomp) around the whole process.
 """
 
 from __future__ import annotations

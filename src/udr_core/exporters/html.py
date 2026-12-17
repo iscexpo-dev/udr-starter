@@ -36,6 +36,7 @@ from udr_core.models.elements import (
     TextItem,
 )
 from udr_core.models.inline import TextRun
+from udr_core.urls import safe_image_src, safe_link
 
 
 class HtmlOptions(ExporterOptions):
@@ -51,14 +52,21 @@ def _esc(text: str) -> str:
 
 def _run_html(run: TextRun) -> str:
     if run.image is not None:
+        src = safe_image_src(run.image)
+        if src is None:
+            return _esc(run.image_alt or "")
         alt = _esc(run.image_alt or "")
-        return f'<img src="{_esc(run.image)}" alt="{alt}">'
+        return f'<img src="{_esc(src)}" alt="{alt}">'
     text = _esc(run.text)
     if run.code:
         return f"<code>{text}</code>"
     if run.link is not None:
-        title = f' title="{_esc(run.link_title)}"' if run.link_title else ""
-        text = f'<a href="{_esc(run.link)}"{title}>{text}</a>'
+        href = safe_link(run.link)
+        if href is not None:
+            title = (
+                f' title="{_esc(run.link_title)}"' if run.link_title else ""
+            )
+            text = f'<a href="{_esc(href)}"{title}>{text}</a>'
     if run.bold:
         text = f"<strong>{text}</strong>"
     if run.italic:
@@ -336,8 +344,9 @@ class HtmlExporter(BaseExporter[HtmlOptions]):
     def _picture(self, item: PictureItem, assets: dict[str, Asset]) -> str:
         asset = assets.get(item.asset_id)
         uri = (asset.uri if asset is not None else None) or item.asset_id
+        src = safe_image_src(uri)
         alt = _esc(item.alt_text or "")
-        img = f'<img src="{_esc(uri)}" alt="{alt}">'
+        img = f'<img src="{_esc(src)}" alt="{alt}">' if src else ""
         caption = item.caption
         if not caption:
             # Bare <img> reparses to a bare PictureItem; <figure>

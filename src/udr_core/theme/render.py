@@ -21,6 +21,7 @@ from udr_core.models.elements import DocumentItem, children_of
 from udr_core.theme.errors import RenderError, ThemeError
 from udr_core.theme.loader import ResolvedTheme, ThemeResolver
 from udr_core.theme.template import SafeHTML, TemplateEngine
+from udr_core.urls import safe_image_src, safe_link
 
 _KIND_TEMPLATES = {
     "text": "text",
@@ -151,13 +152,14 @@ def _render_runs(runs: Any, text: Any) -> str:
         if getattr(run, "strike", False):
             content = f"<del>{content}</del>"
         link = getattr(run, "link", None)
-        if link:
+        safe_href = safe_link(str(link)) if link else None
+        if safe_href is not None:
             title = getattr(run, "link_title", None)
             title_attr = (
                 f' title="{html.escape(str(title), quote=True)}"' if title else ""
             )
             content = (
-                f'<a href="{html.escape(str(link), quote=True)}"{title_attr}>'
+                f'<a href="{html.escape(safe_href, quote=True)}"{title_attr}>'
                 f"{content}</a>"
             )
         footnote = getattr(run, "footnote", None)
@@ -167,11 +169,12 @@ def _render_runs(runs: Any, text: Any) -> str:
                 f"{html.escape(str(footnote), quote=True)}</sup>"
             )
         image = getattr(run, "image", None)
-        if image:
+        safe_src = safe_image_src(str(image)) if image else None
+        if safe_src is not None:
             alt = getattr(run, "image_alt", None) or ""
             content += (
                 f'<img class="udr-inline-image" src="'
-                f'{html.escape(str(image), quote=True)}" alt="'
+                f'{html.escape(safe_src, quote=True)}" alt="'
                 f'{html.escape(str(alt), quote=True)}">'
             )
         out.append(content)

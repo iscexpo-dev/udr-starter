@@ -1,5 +1,9 @@
 # M15 — Production release engineering (v1.0.0rc1)
 
+> **Update:** v1.0.0 final shipped from this milestone — package version
+> bumped to `1.0.0`, tagged, and published to PyPI via
+> `.github/workflows/release.yml`. This document records the RC state.
+
 Release-hardening pass across packaging, security, licensing, and
 documentation. Feature development is frozen; this milestone proves
 the platform is installable, auditable, and reproducible.

@@ -1,6 +1,9 @@
 name: Release
 
-# Publishes to PyPI and creates a GitHub Release when a v* tag is pushed.
+# Publishes to PyPI and creates a GitHub Release when a release tag is
+# pushed. Canonical form is `vX.Y.Z`; bare semver tags (`X.Y.Z`) are also
+# accepted for convenience. The tag version must match pyproject.toml.
+#
 # Required secret: PYPI_API_TOKEN (a PyPI API token with upload scope).
 # Alternative: configure PyPI trusted publishing (OIDC) for this repo and
 # replace the twine step with `pypa/gh-action-pypi-publish`.
@@ -9,6 +12,7 @@ on:
   push:
     tags:
       - "v*"
+      - "*.*.*"
 
 permissions:
   contents: write  # needed to create the GitHub Release
@@ -26,11 +30,30 @@ jobs:
       - name: Install build tools
         run: python -m pip install --upgrade pip build twine
 
+      - name: Verify tag matches package version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          pkg_version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          if [ "$tag_version" != "$pkg_version" ]; then
+            echo "Tag '$GITHUB_REF_NAME' (version $tag_version) does not match pyproject.toml version $pkg_version" >&2
+            exit 1
+          fi
+
       - name: Build distributions
         run: python -m build
 
       - name: Check distributions
         run: twine check dist/*
+
+      - name: Verify wheel installs and runs (A6)
+        run: |
+          python -m venv /tmp/udr-verify
+          /tmp/udr-verify/bin/pip install --quiet dist/*.whl
+          /tmp/udr-verify/bin/python -c "import udr_core; print(udr_core.__version__)"
+          printf '# Title\n\nHello world.\n' > /tmp/sample.md
+          /tmp/udr-verify/bin/udr-convert /tmp/sample.md -o /tmp/sample.udr.json
+          /tmp/udr-verify/bin/udr-export /tmp/sample.udr.json -o /tmp/sample.html
+          grep -q "Hello world" /tmp/sample.html
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

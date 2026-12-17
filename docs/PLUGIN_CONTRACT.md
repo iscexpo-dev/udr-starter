@@ -299,8 +299,25 @@ skipped. Only `.ttf` (glyf) programs are supported — CFF/OTF raises
 
 `udr_core.sandbox.run_sandboxed(fn, args, kwargs, *, policy)` runs any
 callable in a child process under a `SandboxPolicy`
-(`timeout_seconds`, `max_memory_mb`, `max_result_bytes`). It is **not
-a security boundary** — it bounds resource exhaustion, not access.
+(`timeout_seconds`, `max_memory_mb`, `max_result_bytes`).
+
+**Security model — read before deploying untrusted plugins.** The
+sandbox provides *resource isolation*, not *hostile-code isolation*:
+
+- It is **not a security boundary**. The child process runs with the
+  same OS privileges as the parent: it can read/write the filesystem,
+  open network connections, and spawn further processes. A malicious
+  plugin is not contained.
+- `max_memory_mb` is best-effort: it relies on `RLIMIT_AS` (Unix) and
+  is skipped silently on platforms without `resource` support. It is
+  a guard against runaway allocation, not a hard quota.
+- `timeout_seconds` and `max_result_bytes` are enforced by the parent
+  and are reliable.
+
+For genuinely untrusted plugins, run UDR inside an OS-level isolation
+boundary — container, VM, seccomp/AppArmor profile, or a separate
+service — and treat the in-process sandbox as defense-in-depth only.
+Do not expose `--sandbox` as a substitute for that boundary.
 
 All three registries accept `sandbox=` (a `SandboxPolicy` or mapping;
 `None`/absent = inline execution, strictly opt-in):
@@ -316,6 +333,29 @@ All three registries accept `sandbox=` (a `SandboxPolicy` or mapping;
 map onto each registry's error type preserving the code. Plugin
 exceptions propagate unchanged. CLIs: `--sandbox` on `udr-convert`
 (parse + `--process`) and `udr-export`.
+
+## URL safety policy
+
+All link targets (`TextRun.link`) and image sources (`TextRun.image`,
+`PictureItem`/`Asset` URIs) pass through `udr_core.urls` before becoming
+markup or PDF link annotations:
+
+- Allowed link schemes: `http`, `https`, `mailto`, `tel`, `ftp`, plus
+  relative URLs, fragments, query strings, and protocol-relative URLs.
+- Allowed image sources: the link schemes above plus raster `data:`
+  URIs (`data:image/png|jpeg|gif|webp|bmp`). SVG and other active
+  `data:` types are rejected.
+- Everything else (`javascript:`, `vbscript:`, `data:` non-raster,
+  `file:`, unknown schemes) is dropped at emission — the text content
+  is preserved, the unsafe target is not.
+
+ASCII whitespace/control characters inside a scheme are ignored during
+detection, so obfuscated forms like `java\tscript:` are blocked. This
+policy is enforced identically by the HTML exporter, Markdown
+exporter, theme HTML renderer, PDF renderer, and the HTML parser on
+ingest. Plugins that emit URLs must apply `udr_core.urls.safe_link` /
+`safe_image_src` (or `is_safe_link` / `is_safe_image_src`) themselves —
+the core cannot police plugin-generated markup.
 
 ## Processor contract
 
