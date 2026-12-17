@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from pydantic import Field, model_validator
@@ -23,7 +23,7 @@ class TextRange(UDRModel):
     end: int = Field(ge=0)
 
     @model_validator(mode="after")
-    def validate_range(self) -> "TextRange":
+    def validate_range(self) -> TextRange:
         if self.end < self.start:
             raise ValueError("TextRange.end must be greater than or equal to start")
         return self
@@ -51,4 +51,4 @@ class TransformationRecord(UDRModel):
     input_item_ids: list[UUID] = Field(default_factory=list)
     output_item_ids: list[UUID] = Field(default_factory=list)
     config_digest: str | None = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

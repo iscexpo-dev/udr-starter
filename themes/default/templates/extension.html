@@ -1,0 +1,6 @@
+{% if (item.plugin == 'udr.markdown' or item.plugin == 'udr.html') and item.name == 'code_block' %}<pre class="udr-code-block{% if item.data.language %} udr-code-{{ item.data.language }}{% endif %}"><code>{{ item.data.code }}</code></pre>
+{% elif (item.plugin == 'udr.markdown' or item.plugin == 'udr.html') and item.name == 'thematic_break' %}<hr class="udr-thematic-break">
+{% elif item.plugin == 'udr.markdown' and item.name == 'raw_html' %}<div class="udr-raw-html" data-udr-raw-html>{{ item.data.html }}</div>
+{% else %}<div class="udr-extension" data-plugin="{{ item.plugin }}" data-name="{{ item.name }}" data-item-id="{{ item.id }}">
+{{ item.label or item.name }}
+</div>{% endif %}

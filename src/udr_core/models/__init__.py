@@ -11,6 +11,7 @@ from udr_core.models.elements import (
     TableRow,
     TextItem,
 )
+from udr_core.models.inline import TextRun
 from udr_core.models.layout import BoundingBox, LayoutReference, Page
 from udr_core.models.provenance import (
     ProvenanceRecord,
@@ -37,5 +38,6 @@ __all__ = [
     "TableRow",
     "TextItem",
     "TextRange",
+    "TextRun",
     "TransformationRecord",
 ]

@@ -1,0 +1,4 @@
+<section class="udr-section udr-section-level-{{ item.level }}" data-item-id="{{ item.id }}">
+{% if item.title %}<h{{ item.level + 1 }} class="udr-section-title">{{ render_runs(item.title_runs, item.title) }}</h{{ item.level + 1 }}>{% endif %}
+{{ render_children(item) }}
+</section>

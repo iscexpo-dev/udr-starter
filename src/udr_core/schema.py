@@ -5,7 +5,6 @@ from pathlib import Path
 
 from udr_core.models.document import Document
 
-
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 

@@ -716,6 +716,21 @@
           },
           "title": "Children",
           "type": "array"
+        },
+        "title_runs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TextRun"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title Runs"
         }
       },
       "title": "SectionItem",
@@ -810,6 +825,21 @@
           "minimum": 1,
           "title": "Column Span",
           "type": "integer"
+        },
+        "runs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TextRun"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runs"
         }
       },
       "title": "TableCell",
@@ -1029,6 +1059,21 @@
           ],
           "default": null,
           "title": "Language"
+        },
+        "runs": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TextRun"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runs"
         }
       },
       "required": [
@@ -1056,6 +1101,101 @@
         "end"
       ],
       "title": "TextRange",
+      "type": "object"
+    },
+    "TextRun": {
+      "additionalProperties": false,
+      "description": "A span of text with inline formatting and link/image references.",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "bold": {
+          "default": false,
+          "title": "Bold",
+          "type": "boolean"
+        },
+        "italic": {
+          "default": false,
+          "title": "Italic",
+          "type": "boolean"
+        },
+        "code": {
+          "default": false,
+          "title": "Code",
+          "type": "boolean"
+        },
+        "strike": {
+          "default": false,
+          "title": "Strike",
+          "type": "boolean"
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Link"
+        },
+        "link_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Link Title"
+        },
+        "footnote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Footnote"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        },
+        "image_alt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image Alt"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextRun",
       "type": "object"
     },
     "TransformationRecord": {

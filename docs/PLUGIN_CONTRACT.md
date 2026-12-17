@@ -58,23 +58,51 @@ Serialized extension item:
 }
 ```
 
-## Parser contract
+## Parser contract (M4.1)
+
+Implemented in `udr_core.parsers` (`src/udr_core/parsers/`). Parsers subclass
+`BaseParser` (or implement `ParserPlugin`) and are registered by name:
 
 ```python
-from typing import Any, BinaryIO, Mapping
-from udr_core import Document
+from typing import BinaryIO, ClassVar
+from pydantic import BaseModel
+from udr_core.models.document import Document
+from udr_core.parsers.base import BaseParser, ParserContext, ParserMetadata
 
-class MyParser:
-    name = "my-format"
+class ReversedOptions(BaseModel):
+    model_config = {"extra": "forbid"}
+
+class MyParser(BaseParser):
+    metadata = ParserMetadata(
+        name="my-format",
+        version="0.1.0",
+        media_types=["application/x-mine"],
+        extensions=[".mine"],
+        priority=100,
+    )
+    options_model: ClassVar[type[BaseModel]] = ReversedOptions
 
     def parse(
         self,
         source: BinaryIO,
         *,
-        options: Mapping[str, Any] | None = None,
+        options: ReversedOptions,
+        context: ParserContext,
     ) -> Document:
+        data = self.read_source(source, context)  # size-capped, no guesswork
         ...
+        # build Document; attach Source via self.make_source() and
+        # provenance via self.provenance(...). Fail via self.fail(...).
 ```
+
+`ParserRegistry` selects deterministically (priority desc, name asc) by
+media type, extension, or explicit `--parser`. Options dicts are validated
+against the parser's `options_model` (`extra="forbid"` recommended); unknown
+keys are a recoverable `invalid-options` `ParseError`.
+
+`ParserPlugin` protocol (in `udr_core.plugins`) matches this contract for
+discovery; `ParserRegistry.load_entry_points()` is the explicit opt-in that
+imports plugin code. Discover never imports.
 
 Parser requirements:
 
@@ -84,6 +112,8 @@ Parser requirements:
 - Preserve body/furniture distinctions when the source makes them available.
 - Put source-specific residual information in namespaced metadata.
 - Apply resource limits to untrusted input.
+- Raise `ParseError` (code/message/parser/phase/source/page_number/recoverable/details); never leak tracebacks.
+- Parsers do not know how themes render the output.
 
 ## Exporter contract
 

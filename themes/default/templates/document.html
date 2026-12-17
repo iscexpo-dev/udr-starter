@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ language or 'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>{{ design_css }}</style>
+</head>
+<body class="udr-document" data-theme="{{ theme_name }}" data-design-system="{{ design_system_variant }}">
+<header class="udr-furniture udr-furniture-header">
+{% for item in furniture_by_layer('header') %}{{ render_item(item) }}{% endfor %}
+</header>
+<main class="udr-body">
+<h1 class="udr-document-title">{{ title }}</h1>
+{% for item in body_items %}{{ render_item(item) }}{% endfor %}
+</main>
+<footer class="udr-furniture udr-furniture-footer">
+{% for item in furniture_by_layer('footer') %}{{ render_item(item) }}{% endfor %}
+</footer>
+</body>
+</html>

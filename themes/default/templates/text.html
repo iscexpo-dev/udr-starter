@@ -1,0 +1,7 @@
+{% if item.role == 'title' %}<h1 class="udr-text udr-text-title">{{ render_runs(item.runs, item.text) }}</h1>
+{% elif item.role == 'heading' %}<h{{ item.heading_level or 2 }} class="udr-text udr-text-heading">{{ render_runs(item.runs, item.text) }}</h{{ item.heading_level or 2 }}>
+{% elif item.role == 'quote' %}<blockquote class="udr-text udr-text-quote">{{ render_runs(item.runs, item.text) }}</blockquote>
+{% elif item.role == 'caption' %}<p class="udr-text udr-text-caption">{{ render_runs(item.runs, item.text) }}</p>
+{% elif item.role == 'footnote' %}<aside class="udr-text udr-text-footnote">{{ render_runs(item.runs, item.text) }}</aside>
+{% elif item.role == 'list_item' %}<li class="udr-text udr-text-list-item{% if item.metadata.task_state %} udr-task-item udr-task-{{ item.metadata.task_state }}{% endif %}">{% if item.metadata.task_state %}<span class="udr-task-marker" aria-hidden="true">{% if item.metadata.task_state == 'checked' %}☑{% else %}☐{% endif %}</span> {% endif %}{{ render_runs(item.runs, item.text) }}</li>
+{% else %}<p class="udr-text udr-text-paragraph">{{ render_runs(item.runs, item.text) }}</p>{% endif %}

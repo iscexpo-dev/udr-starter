@@ -1,0 +1,10 @@
+{% if item.caption %}<p class="udr-table-caption">{{ item.caption }}</p>{% endif %}
+<table class="udr-table">
+{% for row in item.rows %}
+{% if loop.index <= item.header_row_count %}
+<tr class="udr-table-header-row">{% for cell in row.cells %}<th scope="col">{{ render_runs(cell.runs, cell.text) }}</th>{% endfor %}</tr>
+{% else %}
+<tr>{% for cell in row.cells %}<td{% if cell.row_span > 1 %} rowspan="{{ cell.row_span }}"{% endif %}{% if cell.column_span > 1 %} colspan="{{ cell.column_span }}"{% endif %}>{{ render_runs(cell.runs, cell.text) }}</td>{% endfor %}</tr>
+{% endif %}
+{% endfor %}
+</table>

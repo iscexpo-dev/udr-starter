@@ -232,3 +232,14 @@ WordPress inspiration is conceptual: use `theme.json`-style design tokens and a 
 - Plugin execution isolation and trust policy.
 - Theme template language and inheritance semantics.
 - Schema deprecation and migration guarantees.
+
+
+---
+
+# Appendix A — Portable Design System Layer (M2)
+
+UDR provides a separate Pydantic design-system representation inspired by the open DESIGN.md format. A design system combines machine-readable YAML tokens with human-readable Markdown guidance. It may describe colors, typography, spacing, roundedness, motion, components, responsive layout, elevation, shapes, accessibility, assets, and reusable interface patterns.
+
+The design system is not embedded in the canonical `Document`: themes and renderers select a design system at presentation time. The same document can be rendered with multiple visual identities without rewriting content, hierarchy, layout provenance, source data, or transformations.
+
+See [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md), [`docs/DESIGN_MD_FORMAT.md`](docs/DESIGN_MD_FORMAT.md), and [`docs/ISSUES_M2_DESIGN_SYSTEM.md`](docs/ISSUES_M2_DESIGN_SYSTEM.md) for the parser, token contract, validation behavior, exporters, and theme binding.

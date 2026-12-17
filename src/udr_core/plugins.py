@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from importlib.metadata import EntryPoint, entry_points
-from typing import Any, BinaryIO, Mapping, Protocol, runtime_checkable
+from typing import Any, BinaryIO, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from udr_core.models.document import Document
+from udr_core.parsers.base import ParserContext, ParserMetadata
 
 UDR_PLUGIN_ENTRY_POINT_GROUP = "udr.plugins"
 UDR_PLUGIN_API_VERSION = "0.1"
@@ -33,13 +35,30 @@ class UDRPlugin(Protocol):
 
 @runtime_checkable
 class ParserPlugin(Protocol):
-    name: str
+    """Parser contract (M4.1).
+
+    ``metadata`` describes name/version/MIME types/extensions;
+    ``options_model`` is the typed Pydantic schema for ``options``;
+    ``can_parse`` performs capability detection; ``parse`` returns a
+    validated ``Document`` or raises ``ParseError``.
+    """
+
+    @property
+    def metadata(self) -> ParserMetadata: ...
+
+    @property
+    def options_model(self) -> type[BaseModel]: ...
+
+    def can_parse(
+        self, *, source_name: str, media_type: str | None
+    ) -> bool: ...
 
     def parse(
         self,
         source: BinaryIO,
         *,
-        options: Mapping[str, Any] | None = None,
+        options: BaseModel,
+        context: ParserContext,
     ) -> Document: ...
 
 

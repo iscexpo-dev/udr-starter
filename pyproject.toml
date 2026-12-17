@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "udr-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "An extensible, Pydantic-based unified document representation."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,7 +19,15 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Topic :: Text Processing",
 ]
-dependencies = ["pydantic>=2.7,<3.0"]
+dependencies = [
+  "linkify-it-py>=2.0,<3.0",
+  "markdown-it-py>=3.0,<5.0",
+  "mdit-py-plugins>=0.4,<1.0",
+  "pydantic>=2.7,<3.0",
+  "pypdf>=5.0,<8.0",
+  "python-docx>=1.1,<2",
+  "PyYAML>=6.0,<7.0",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -29,7 +37,13 @@ dev = [
   "pytest>=8.0",
   "pytest-cov>=5.0",
   "ruff>=0.6",
+  "types-PyYAML>=6.0",
 ]
+
+[project.scripts]
+udr-design = "udr_core.design.cli:main"
+udr-render = "udr_core.theme.cli:main"
+udr-convert = "udr_core.parsers.cli:main"
 
 [project.entry-points."udr.plugins"]
 # Third-party plugin distributions register a factory or plugin class here.

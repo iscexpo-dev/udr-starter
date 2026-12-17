@@ -1,19 +1,37 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "udr-default",
-  "version": "0.1.0",
-  "theme_api_version": "0.1",
-  "description": "Placeholder manifest for the future built-in default theme.",
+  "version": "0.2.0",
+  "theme_api_version": "0.2",
+  "description": "Default presentation theme with portable DESIGN.md design-system bindings.",
   "parent": null,
   "templates": {
     "document": "templates/document.html",
     "section": "templates/section.html",
     "text": "templates/text.html",
     "table": "templates/table.html",
-    "picture": "templates/picture.html"
+    "picture": "templates/picture.html",
+    "group": "templates/group.html",
+    "extension": "templates/extension.html",
+    "item": "templates/item.html"
+  },
+  "default_design_system": "editorial-light",
+  "design_systems": {
+    "editorial-light": {
+      "name": "UDR Editorial Light",
+      "path": "DESIGN.md",
+      "mode": "light",
+      "description": "Default long-form reading and document authoring system."
+    },
+    "editorial-dark": {
+      "name": "UDR Editorial Dark",
+      "path": "DESIGN.dark.md",
+      "mode": "dark",
+      "description": "Dark counterpart for low-light reading surfaces."
+    }
   },
   "tokens": {
-    "font_family": "system-ui, sans-serif",
+    "font_family": "Inter, sans-serif",
     "font_size": "10pt",
     "line_height": 1.45,
     "page_margin": "20mm"

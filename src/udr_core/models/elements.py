@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from pydantic import Field, model_validator
 
 from udr_core.models.base import UDRModel
+from udr_core.models.inline import TextRun
 from udr_core.models.layout import LayoutReference
 from udr_core.models.provenance import ProvenanceRecord
 
@@ -15,7 +16,11 @@ class DocumentItemBase(UDRModel):
     label: str | None = None
     # Built-ins: body, header, footer, page_background, margin, floating.
     # Namespaced values (for example, org.example.watermark) are allowed.
-    layer: str = Field(default="body", min_length=1, pattern=r"^[a-zA-Z][a-zA-Z0-9_.-]*$")
+    layer: str = Field(
+        default="body",
+        min_length=1,
+        pattern=r"^[a-zA-Z][a-zA-Z0-9_.-]*$",
+    )
     layout: list[LayoutReference] = Field(default_factory=list)
     provenance: list[ProvenanceRecord] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -37,6 +42,9 @@ class TextItem(DocumentItemBase):
     ] = "paragraph"
     heading_level: int | None = Field(default=None, ge=1)
     language: str | None = None
+    # Optional inline runs preserving formatting; ``text`` stays the
+    # flattened plain-text fallback.
+    runs: list[TextRun] | None = None
 
 
 class TableCell(UDRModel):
@@ -44,6 +52,7 @@ class TableCell(UDRModel):
     is_header: bool = False
     row_span: int = Field(default=1, ge=1)
     column_span: int = Field(default=1, ge=1)
+    runs: list[TextRun] | None = None
 
 
 class TableRow(UDRModel):
@@ -57,7 +66,7 @@ class TableItem(DocumentItemBase):
     header_row_count: int = Field(default=0, ge=0)
 
     @model_validator(mode="after")
-    def validate_header_rows(self) -> "TableItem":
+    def validate_header_rows(self) -> TableItem:
         if self.header_row_count > len(self.rows):
             raise ValueError("header_row_count cannot exceed the number of rows")
         return self
@@ -83,6 +92,8 @@ class SectionItem(DocumentItemBase):
     title: str | None = None
     level: int = Field(default=1, ge=1)
     children: list[UUID] = Field(default_factory=list)
+    # Optional inline runs for ``title``; ``title`` stays plain text.
+    title_runs: list[TextRun] | None = None
 
 
 class ExtensionItem(DocumentItemBase):

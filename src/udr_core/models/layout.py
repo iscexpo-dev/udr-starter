@@ -32,7 +32,7 @@ class LayoutReference(UDRModel):
     reading_order: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
-    def validate_coordinate_contract(self) -> "LayoutReference":
+    def validate_coordinate_contract(self) -> LayoutReference:
         if self.coordinate_space == "page" and self.page_id is None:
             raise ValueError("page-coordinate layout requires page_id")
         if self.coordinate_space == "normalized" and self.unit != "normalized":

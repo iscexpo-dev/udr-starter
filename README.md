@@ -1,10 +1,10 @@
 # Unified Document Representation (UDR)
 
-**UDR** is an extensible, Pydantic-based document representation designed to normalize document content, hierarchy, layout, and provenance across formats.
+**UDR** is an extensible, Pydantic-based document representation designed to normalize document content, hierarchy, layout, and provenance across formats. It also provides a portable, AI-readable design-system layer inspired by the open Google Stitch `DESIGN.md` format.
 
 The design borrows the *separation of concerns* behind WordPress: a stable core owns the content contract; plugins add capabilities; themes control presentation. Themes must never mutate document semantics.
 
-> Status: **alpha / v0.1.0 starter**. The core data model and M0–M1 contracts are implemented as a starting point. Parser integrations, renderers, a theme engine, plugin sandboxing, and migration tooling are future milestones.
+> Status: **alpha / package v0.2.0**. The document schema remains v0.1.0; the package includes the portable design-system layer (M2), the theme runtime with an HTML renderer (M3), and document ingestion for plain text, Markdown, HTML, PDF, DOCX, and EPUB via the parser plugin API (M4.1–M4.6). Image/OCR ingestion, a PDF renderer, plugin sandboxing, and migration tooling remain future milestones.
 
 ## Goals
 
@@ -14,6 +14,8 @@ The design borrows the *separation of concerns* behind WordPress: a stable core 
 - Attach zero or more layout regions to any item.
 - Preserve source-level provenance and processing history.
 - Keep content independent from themes, parsers, and exporters.
+- Describe visual identity through portable `DESIGN.md` files combining YAML tokens and Markdown rationale.
+- Resolve semantic token references, lint accessibility basics, and export tokens to CSS or W3C Design Tokens Format-shaped JSON.
 - Support separately installed Python plugins through an explicit registry/entry-point contract.
 
 ## Non-goals for v0.1
@@ -52,6 +54,29 @@ A `Document` stores items once in `items`. The `body`, `furniture`, and `unplace
 
 `DocumentItem` is a discriminated union (`kind`): `text`, `table`, `picture`, `section`, `group`, or `extension`. Plugin-specific element payloads use the `extension` envelope and are validated by plugin-provided Pydantic models through `UDRRegistry`.
 
+## Design-system layer
+
+UDR supports a portable `DESIGN.md` file combining YAML design tokens and Markdown rationale. The Pydantic design-system model preserves custom token groups, resolves `{group.token}` references, supports parent/child token merging, lints broken references and basic WCAG AA contrast for hex colors, and exports CSS variables or W3C Design Tokens Format-shaped JSON.
+
+```python
+from udr_core.design import load_design_md, lint_design_document, resolve_token
+
+design = load_design_md("themes/default/DESIGN.md")
+report = lint_design_document(design)
+assert report.ok
+print(resolve_token(design.design_system, "colors.primary"))
+```
+
+CLI examples:
+
+```bash
+udr-design lint themes/default/DESIGN.md
+udr-design export --format css themes/default/DESIGN.md
+udr-design export --format dtcg themes/default/DESIGN.md --output tokens.json
+```
+
+See [Design System Architecture](docs/DESIGN_SYSTEM.md), [DESIGN.md Format Support](docs/DESIGN_MD_FORMAT.md), and [M2 Design System Issues](docs/ISSUES_M2_DESIGN_SYSTEM.md).
+
 ## WordPress-inspired separation
 
 | WordPress concept | UDR concept | Responsibility |
@@ -63,15 +88,18 @@ A `Document` stores items once in `items`. The `body`, `furniture`, and `unplace
 | Hooks | Processor lifecycle | Controlled extension points |
 | Media Library | Asset manifest | Media references and metadata |
 
-The theme contract is intentionally deferred until the core schema stabilizes. A theme receives a validated document and produces a rendered representation; it cannot rewrite the source document.
+Themes remain presentation-only. A theme may bind one or more `DESIGN.md` files (light, dark, high-contrast, compact, or brand variants), choose a default design system, and supply templates and component patterns. Design tokens never mutate the canonical document. See [Design System Architecture](docs/DESIGN_SYSTEM.md) and [DESIGN.md Format Support](docs/DESIGN_MD_FORMAT.md).
 
 ## Repository map
 
 ```text
-src/udr_core/       Pydantic models, registry, plugin contracts
-schemas/            Generated JSON Schema
+src/udr_core/       Pydantic document models, design-system parser/linter/exporters, registry, plugin contracts
+src/udr_core/theme/ Theme loader/inheritance, template engine, HTML renderer
+src/udr_core/parsers/ Parser plugin API, deterministic registry, built-in parsers
+themes/             Theme packages (theme.json + DESIGN.md variants + templates)
+schemas/            Generated document and design-system JSON Schemas
 examples/           Canonical example documents
-docs/               Architecture, plugin contract, M0–M1 issues
+docs/               Architecture, plugin contract, M0–M4 issue docs
 tests/              Unit and contract tests
 scripts/            Schema generation
 ```
@@ -101,6 +129,8 @@ ruff check .
 mypy src/udr_core
 pytest --cov=udr_core
 python scripts/generate_schema.py
+udr-render examples/minimal_document.json udr-default -d editorial-dark -o out.html
+udr-convert document.txt -o document.udr.json
 ```
 
-See [SPEC.md](SPEC.md), [Plugin Contract](docs/PLUGIN_CONTRACT.md), [Schema Guide](docs/SCHEMA.md), and [M0–M1 Issues](docs/ISSUES_M0_M1.md).
+See [SPEC.md](SPEC.md), [Design System Architecture](docs/DESIGN_SYSTEM.md), [DESIGN.md Format Support](docs/DESIGN_MD_FORMAT.md), [Theme Contract](docs/THEME_CONTRACT.md), [Plugin Contract](docs/PLUGIN_CONTRACT.md), [Schema Guide](docs/SCHEMA.md), [M0–M1 Issues](docs/ISSUES_M0_M1.md), [M2 Design System Issues](docs/ISSUES_M2_DESIGN_SYSTEM.md), [M3 Theme Engine Issues](docs/ISSUES_M3_THEME_ENGINE.md), and [M4 Document Integrations Issues](docs/ISSUES_M4_DOCUMENT_INTEGRATIONS.md).

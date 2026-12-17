@@ -1,0 +1,4 @@
+<figure class="udr-picture" data-item-id="{{ item.id }}">
+<img src="{{ asset(item.asset_id).uri or '#' }}" alt="{{ item.alt_text or item.caption or '' }}">
+{% if item.caption %}<figcaption class="udr-picture-caption">{{ item.caption }}</figcaption>{% endif %}
+</figure>
