@@ -1,10 +1,11 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
 from udr_core.models.document import Document
-
 
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 

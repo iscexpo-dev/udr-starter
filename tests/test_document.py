@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from uuid import uuid4
 
 import pytest
@@ -32,7 +34,13 @@ def make_document() -> Document:
 
     return Document(
         title="Example report",
-        sources=[Source(id="source-1", filename="report.pdf", media_type="application/pdf")],
+        sources=[
+            Source(
+                id="source-1",
+                filename="report.pdf",
+                media_type="application/pdf",
+            )
+        ],
         assets=[Asset(id="image-1", media_type="image/png", uri="assets/chart.png")],
         pages=[Page(id=page_id, page_number=1, width=612, height=792, unit="pt")],
         items=[
@@ -65,7 +73,12 @@ def make_document() -> Document:
             TableItem(
                 id=table_id,
                 rows=[
-                    TableRow(cells=[TableCell(text="Metric", is_header=True), TableCell(text="Value", is_header=True)]),
+                    TableRow(
+                        cells=[
+                            TableCell(text="Metric", is_header=True),
+                            TableCell(text="Value", is_header=True),
+                        ]
+                    ),
                     TableRow(cells=[TableCell(text="Revenue"), TableCell(text="100")]),
                 ],
                 header_row_count=1,

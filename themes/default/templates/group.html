@@ -1,0 +1,5 @@
+{% if item.role == 'list' and item.metadata.list_style == 'ordered' %}<ol class="udr-group udr-group-list udr-group-ordered"{% if item.metadata.start and item.metadata.start != 1 %} start="{{ item.metadata.start }}"{% endif %}>{{ render_children(item) }}</ol>
+{% elif item.role == 'list' %}<ul class="udr-group udr-group-list">{{ render_children(item) }}</ul>
+{% elif item.role == 'figure' %}<figure class="udr-group udr-group-figure">{{ render_children(item) }}</figure>
+{% elif item.metadata.blockquote %}<div class="udr-group udr-group-blockquote">{{ render_children(item) }}</div>
+{% else %}<div class="udr-group udr-group-{{ item.role }}">{{ render_children(item) }}</div>{% endif %}

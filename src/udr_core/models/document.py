@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from __future__ import annotations
 
 from typing import Any
@@ -18,6 +20,9 @@ from udr_core.models.provenance import (
     TransformationRecord,
 )
 
+SCHEMA_VERSION = "0.1.0"
+"""UDR document schema version emitted by this release."""
+
 
 class Document(UDRModel):
     """Canonical UDR document envelope.
@@ -27,7 +32,7 @@ class Document(UDRModel):
     (sections and groups) reference children by item UUID.
     """
 
-    schema_version: str = "0.1.0"
+    schema_version: str = SCHEMA_VERSION
     id: UUID = Field(default_factory=uuid4)
     title: str | None = None
     language: str | None = None
@@ -42,7 +47,7 @@ class Document(UDRModel):
     transformations: list[TransformationRecord] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def validate_document_graph(self) -> "Document":
+    def validate_document_graph(self) -> Document:
         item_ids = [item.id for item in self.items]
         if len(item_ids) != len(set(item_ids)):
             raise ValueError("Document item IDs must be unique")
@@ -98,13 +103,15 @@ class Document(UDRModel):
                 raise ValueError(f"Tree references unknown item {item_id}")
             if item_id in owner:
                 raise ValueError(
-                    f"Item {item_id} is referenced more than once or the tree contains a cycle"
+                    f"Item {item_id} is referenced more than once "
+                    "or the tree contains a cycle"
                 )
             owner[item_id] = owner_name
             item = item_by_id[item_id]
             if expected_layer is not None and item.layer != expected_layer:
                 raise ValueError(
-                    f"Item {item_id} has layer {item.layer!r}; expected {expected_layer!r}"
+                    f"Item {item_id} has layer {item.layer!r}; "
+                    f"expected {expected_layer!r}"
                 )
             for child_id in children_of(item):
                 visit(child_id, str(item_id), expected_layer)
@@ -133,10 +140,11 @@ class Document(UDRModel):
                 f"unreferenced item IDs: {sorted(str(value) for value in missing)}"
             )
 
-        for record in self.transformations:
-            unknown = (set(record.input_item_ids) | set(record.output_item_ids)) - set(
-                item_ids
-            )
+        for transformation in self.transformations:
+            unknown = (
+                set(transformation.input_item_ids)
+                | set(transformation.output_item_ids)
+            ) - set(item_ids)
             if unknown:
                 raise ValueError(
                     "Transformation record references unknown item IDs: "

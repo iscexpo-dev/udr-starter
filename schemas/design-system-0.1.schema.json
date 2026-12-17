@@ -1,0 +1,144 @@
+{
+  "$defs": {
+    "OmittedDesignSection": {
+      "additionalProperties": false,
+      "properties": {
+        "section": {
+          "minLength": 1,
+          "title": "Section",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "section"
+      ],
+      "title": "OmittedDesignSection",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "Portable design-system tokens plus optional custom token namespaces.\n\nThe model intentionally accepts unknown top-level token groups. The\nDESIGN.md format is an extensible interchange format, not a closed UI kit.\nDocument content remains independent from this presentation contract.",
+  "properties": {
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "default": "alpha",
+      "title": "Version",
+      "type": "string"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "omitted": {
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "$ref": "#/$defs/OmittedDesignSection"
+          }
+        ]
+      },
+      "title": "Omitted",
+      "type": "array"
+    },
+    "colors": {
+      "additionalProperties": true,
+      "title": "Colors",
+      "type": "object"
+    },
+    "typography": {
+      "additionalProperties": true,
+      "title": "Typography",
+      "type": "object"
+    },
+    "rounded": {
+      "additionalProperties": true,
+      "title": "Rounded",
+      "type": "object"
+    },
+    "spacing": {
+      "additionalProperties": true,
+      "title": "Spacing",
+      "type": "object"
+    },
+    "motion": {
+      "additionalProperties": true,
+      "title": "Motion",
+      "type": "object"
+    },
+    "components": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Components",
+      "type": "object"
+    },
+    "layout": {
+      "additionalProperties": true,
+      "title": "Layout",
+      "type": "object"
+    },
+    "breakpoints": {
+      "additionalProperties": true,
+      "title": "Breakpoints",
+      "type": "object"
+    },
+    "elevation": {
+      "additionalProperties": true,
+      "title": "Elevation",
+      "type": "object"
+    },
+    "shapes": {
+      "additionalProperties": true,
+      "title": "Shapes",
+      "type": "object"
+    },
+    "accessibility": {
+      "additionalProperties": true,
+      "title": "Accessibility",
+      "type": "object"
+    },
+    "assets": {
+      "additionalProperties": true,
+      "title": "Assets",
+      "type": "object"
+    },
+    "patterns": {
+      "additionalProperties": true,
+      "title": "Patterns",
+      "type": "object"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "DesignSystem",
+  "type": "object"
+}

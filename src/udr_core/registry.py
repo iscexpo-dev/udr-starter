@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from __future__ import annotations
 
 from typing import TypeVar
@@ -37,7 +39,9 @@ class UDRRegistry:
         try:
             model = self._extension_models[key]
         except KeyError as exc:
-            raise KeyError(f"No schema registered for extension {key[0]}:{key[1]}") from exc
+            raise KeyError(
+                f"No schema registered for extension {key[0]}:{key[1]}"
+            ) from exc
         return model.model_validate(item.data)
 
     def registered_extensions(self) -> tuple[tuple[str, str], ...]:
