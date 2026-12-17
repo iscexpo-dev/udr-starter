@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Image format sniffing: magic bytes -> media type, dimensions, EXIF.
 
 Pure stdlib ``struct`` parsing — no image decoding libraries. Formats

@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Deterministic processor registry.
 
 Mirrors ``ParserRegistry``'s shape at smaller scale: named
@@ -13,6 +15,7 @@ from typing import Any
 
 from udr_core.models.document import Document
 from udr_core.plugins import ProcessorPlugin
+from udr_core.sandbox import SandboxError, SandboxPolicy, coerce_policy
 
 
 class ProcessorError(Exception):
@@ -65,8 +68,14 @@ class ProcessorRegistry:
         *,
         processor_name: str | None = None,
         options: Mapping[str, Any] | None = None,
+        sandbox: SandboxPolicy | Mapping[str, Any] | None = None,
     ) -> Document:
-        """Run a processor over ``document`` and return the result."""
+        """Run a processor over ``document`` and return the result.
+
+        ``sandbox`` accepts a ``SandboxPolicy`` or mapping; when
+        enabled the processor runs in a child process with the
+        policy's time/memory/result limits.
+        """
         if processor_name is None:
             if len(self._processors) == 1:
                 processor_name = next(iter(self._processors))
@@ -76,10 +85,25 @@ class ProcessorRegistry:
                     "Multiple processors registered; specify processor_name",
                 )
         processor = self.get(processor_name)
+        policy = coerce_policy(sandbox)
         try:
-            result = processor.process(document, options=options)
+            if policy.enabled:
+                from udr_core.sandbox import run_sandboxed
+
+                result = run_sandboxed(
+                    processor.process,
+                    (document,),
+                    {"options": options},
+                    policy=policy,
+                )
+            else:
+                result = processor.process(document, options=options)
         except ProcessorError:
             raise
+        except SandboxError as exc:
+            raise ProcessorError(
+                exc.code, exc.message, processor=processor_name
+            ) from exc
         except Exception as exc:
             raise ProcessorError(
                 "processor-error",

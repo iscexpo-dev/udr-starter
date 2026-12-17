@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Paragraph conversion: ``w:p`` -> ``TextItem``/``SectionItem``.
 
 Returns a ``ParaResult`` so the block driver can handle section

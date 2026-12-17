@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """OPF/OCF package-document parsing.
 
 Extracts what UDR needs from ``META-INF/container.xml`` and the OPF
@@ -47,6 +49,8 @@ class OpfDocument:
     manifest: dict[str, ManifestItem]
     spine: tuple[str, ...]  # ordered manifest ids
     cover_id: str | None
+    # EPUB2 spine ``toc`` attribute -> NCX manifest idref.
+    toc_idref: str | None = None
     # OPF3 ``meta refines`` titles keyed by manifest id.
     item_titles: dict[str, str] = field(default_factory=dict)
 
@@ -124,7 +128,9 @@ def parse_opf(root: ET.Element) -> OpfDocument:
                 cover_id = item_id
 
     spine: list[str] = []
+    toc_idref: str | None = None
     if spine_el is not None:
+        toc_idref = attr(spine_el, "toc") or None
         for itemref in children_named(spine_el, "itemref"):
             idref = attr(itemref, "idref")
             if idref:
@@ -140,6 +146,7 @@ def parse_opf(root: ET.Element) -> OpfDocument:
         manifest=manifest,
         spine=tuple(spine),
         cover_id=cover_id,
+        toc_idref=toc_idref,
         item_titles=item_titles,
     )
 

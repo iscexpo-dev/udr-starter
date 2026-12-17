@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Parser plugin contracts, registry, built-in parsers, and CLI."""
 
 from udr_core.parsers.base import (

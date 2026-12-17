@@ -47,3 +47,19 @@ The generated schema is checked in at `schemas/udr-0.1.schema.json`. Regenerate 
 ## Compatibility notes
 
 `kind`, root lists, UUID references, layer semantics, and coordinate declarations are important interchange contracts. Changes to these fields require a schema-version decision. Plugin payloads are governed by each plugin's schema and version, not by the built-in item union.
+
+## Versioning and migration
+
+`Document.schema_version` is a `major[.minor[.patch]]` string; this
+release emits `0.1.0` (`udr_core.models.document.SCHEMA_VERSION`,
+re-exported as `CURRENT_SCHEMA_VERSION`). Upgrade steps live in
+`udr_core.migrations`: a `Migration` maps a raw payload dict from one
+version to the next, and `MigrationRegistry` chains them
+(`migrate_payload`, `migrate_document`, `plan`). The registry stamps
+`schema_version` after each step, so migrations never need to set it.
+Downgrades are unsupported; missing paths raise
+`MigrationError("no-migration-path")`.
+
+CLI: `udr-migrate INPUT.udr.json [-o out.json] [--target X.Y.Z]
+[--check]` — `--check` reports the required migration chain without
+writing. See `docs/ISSUES_M8_MIGRATIONS.md`.

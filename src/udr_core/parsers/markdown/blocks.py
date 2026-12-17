@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Block-level conversion: markdown-it block tokens -> UDR items.
 
 The converter walks the flat token stream produced by ``MarkdownIt.parse``.

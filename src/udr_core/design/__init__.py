@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Portable design-system models, DESIGN.md parser, linting, and exporters."""
 
 from udr_core.design.export import export_design_system, to_css_variables, to_dtcg

@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Block-level driver: ``word/document.xml`` body -> UDR items.
 
 Preserves document order — ``w:p`` and ``w:tbl`` children are consumed

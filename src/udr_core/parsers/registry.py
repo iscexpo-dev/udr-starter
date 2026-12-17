@@ -1,7 +1,10 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Deterministic parser registry and parse orchestration."""
 
 from __future__ import annotations
 
+import io
 import mimetypes
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -17,6 +20,17 @@ from udr_core.parsers.base import (
     ParserMetadata,
     validate_options,
 )
+from udr_core.sandbox import SandboxError, SandboxPolicy, coerce_policy
+
+
+def _parse_bytes(
+    parser: BaseParser,
+    data: bytes,
+    options: BaseModel,
+    context: ParserContext,
+) -> Document:
+    """Sandbox child entry: parse an in-memory source."""
+    return parser.parse(io.BytesIO(data), options=options, context=context)
 
 
 class ParserRegistry:
@@ -41,18 +55,24 @@ class ParserRegistry:
         from udr_core.parsers.html import HtmlParser
         from udr_core.parsers.image import ImageParser
         from udr_core.parsers.markdown import MarkdownParser
+        from udr_core.parsers.odt import OdtParser
         from udr_core.parsers.pdf import PdfParser
         from udr_core.parsers.plaintext import PlainTextParser
+        from udr_core.parsers.pptx import PptxParser
+        from udr_core.parsers.xlsx import XlsxParser
 
         return cls(
             [
                 PlainTextParser(),
                 MarkdownParser(),
                 HtmlParser(),
+                OdtParser(),
                 PdfParser(),
                 DocxParser(),
                 EpubParser(),
                 ImageParser(),
+                PptxParser(),
+                XlsxParser(),
             ]
         )
 
@@ -141,11 +161,15 @@ class ParserRegistry:
         parser_name: str | None = None,
         options: Mapping[str, Any] | BaseModel | None = None,
         context: ParserContext | None = None,
+        sandbox: SandboxPolicy | Mapping[str, Any] | None = None,
     ) -> Document:
         """Select a parser and produce a validated ``Document``.
 
         ``options`` may be a mapping validated against the parser's
         ``options_model`` or an already-constructed options model.
+        ``sandbox`` accepts a ``SandboxPolicy`` or mapping; when
+        enabled the parser runs in a child process (the source is read
+        into memory first).
         """
         if media_type is None:
             media_type = guess_media_type(source_name)
@@ -173,10 +197,30 @@ class ParserRegistry:
                 source=source_name,
                 recoverable=True,
             ) from exc
+        policy = coerce_policy(sandbox)
         try:
-            document = parser.parse(source, options=validated, context=ctx)
+            if policy.enabled:
+                from udr_core.sandbox import run_sandboxed
+
+                data = source.read()
+                document = run_sandboxed(
+                    _parse_bytes,
+                    (parser, data, validated, ctx),
+                    policy=policy,
+                )
+            else:
+                document = parser.parse(source, options=validated, context=ctx)
         except ParseError:
             raise
+        except SandboxError as exc:
+            raise ParseError(
+                code=exc.code,
+                message=exc.message,
+                parser=parser.metadata.name,
+                phase="parse",
+                source=source_name,
+                recoverable=False,
+            ) from exc
         except Exception as exc:
             raise ParseError(
                 code="parser-error",

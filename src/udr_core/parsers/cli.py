@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """``udr-convert`` command line interface."""
 
 from __future__ import annotations
@@ -75,6 +77,12 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="processor options as a JSON object, or @path/to/file.json",
     )
+    parser.add_argument(
+        "--sandbox",
+        default=None,
+        help="sandbox policy as a JSON object, or @path/to/file.json "
+        "(applies to parsing and --process)",
+    )
     return parser
 
 
@@ -96,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         options = _load_options(args.options)
         process_options = _load_options(args.process_options)
+        sandbox = _load_options(args.sandbox)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"udr-convert: error: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -124,6 +133,7 @@ def main(argv: list[str] | None = None) -> int:
                 parser_name=args.parser_name,
                 options=options,
                 context=context,
+                sandbox=sandbox,
             )
     except ParseError as exc:
         print(f"udr-convert: error: {json.dumps(exc.to_dict())}", file=sys.stderr)
@@ -161,6 +171,7 @@ def main(argv: list[str] | None = None) -> int:
                 document,
                 processor_name=args.process_name,
                 options=process_options,
+                sandbox=sandbox,
             )
         except ProcessorError as exc:
             error_payload = {

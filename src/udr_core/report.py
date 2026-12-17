@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """``udr-report``: provenance completeness and asset audit for UDR JSON.
 
 Reads a serialized ``Document`` and reports — at info level, never as

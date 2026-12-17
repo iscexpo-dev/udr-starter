@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """EPUB parser: OCF container -> OPF spine -> per-chapter HTML -> UDR.
 
 Reading order comes from the OPF spine. Each spine item is parsed by
@@ -46,6 +48,11 @@ from udr_core.parsers.epub.ocf import (
     parse_opf,
 )
 from udr_core.parsers.epub.options import EpubOptions
+from udr_core.parsers.epub.toc import (
+    parse_nav_document,
+    parse_ncx,
+    resolve_member,
+)
 from udr_core.parsers.epub.xml import parse_xml
 from udr_core.parsers.html import HtmlParser
 from udr_core.parsers.html.options import HtmlOptions
@@ -451,6 +458,17 @@ class EpubParser(BaseParser):
             metadata["opf"] = opf_meta
         if cover_info is not None:
             metadata["cover"] = cover_info
+        if options.include_toc:
+            toc = self._parse_toc(
+                archive,
+                opf=opf,
+                opf_path=opf_path,
+                options=options,
+                context=context,
+                warnings=warnings,
+            )
+            if toc:
+                metadata["toc"] = toc
         if warnings.items:
             metadata["warnings"] = warnings.items
 
@@ -468,6 +486,79 @@ class EpubParser(BaseParser):
             body=body,
             furniture=furniture,
         )
+
+    def _parse_toc(
+        self,
+        archive: zipfile.ZipFile,
+        *,
+        opf: OpfDocument,
+        opf_path: str,
+        options: EpubOptions,
+        context: ParserContext,
+        warnings: _Warnings,
+    ) -> list[dict[str, Any]]:
+        """Extract TOC entries from the EPUB3 nav doc or EPUB2 NCX."""
+        nav_item = next(
+            (m for m in opf.manifest.values() if "nav" in m.properties),
+            None,
+        )
+        if nav_item is not None:
+            member = member_path(opf_path, nav_item.href)
+            payload = self._load_member(
+                archive, member,
+                max_bytes=options.max_member_bytes,
+                context=context, warnings=warnings, what="nav document",
+            )
+            if payload is not None:
+                try:
+                    entries = parse_nav_document(payload)
+                except Exception as exc:
+                    warnings.add(
+                        "toc-parse-error",
+                        f"Nav document {member!r} failed: {exc}",
+                    )
+                    entries = []
+                return self._resolve_toc(entries, member)
+        if opf.toc_idref:
+            ncx_item = opf.manifest.get(opf.toc_idref)
+            if ncx_item is None:
+                warnings.add(
+                    "missing-toc",
+                    f"Spine toc idref {opf.toc_idref!r} has no manifest item",
+                )
+                return []
+            member = member_path(opf_path, ncx_item.href)
+            payload = self._load_member(
+                archive, member,
+                max_bytes=options.max_member_bytes,
+                context=context, warnings=warnings, what="NCX document",
+            )
+            if payload is not None:
+                try:
+                    entries = parse_ncx(payload)
+                except Exception as exc:
+                    warnings.add(
+                        "toc-parse-error",
+                        f"NCX document {member!r} failed: {exc}",
+                    )
+                    return []
+                return self._resolve_toc(entries, member)
+        return []
+
+    @staticmethod
+    def _resolve_toc(entries: list[Any], toc_member: str) -> list[dict[str, Any]]:
+        resolved: list[dict[str, Any]] = []
+        for entry in entries:
+            member, fragment = resolve_member(toc_member, entry.href)
+            record: dict[str, Any] = {
+                "title": entry.title,
+                "href": member,
+                "depth": entry.depth,
+            }
+            if fragment:
+                record["fragment"] = fragment
+            resolved.append(record)
+        return resolved
 
     def _parse_chapter(
         self,

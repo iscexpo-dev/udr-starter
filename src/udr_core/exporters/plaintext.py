@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Plain-text exporter (M5).
 
 Lossy by design: emits the document's visible text — titles, headings,

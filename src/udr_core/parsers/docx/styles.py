@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Paragraph/character style-name mapping for the DOCX parser.
 
 Built-in style names are localized in real documents; ``outlineLvl``

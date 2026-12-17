@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Markdown parser: CommonMark baseline with optional GFM extensions."""
 
 from __future__ import annotations
@@ -67,6 +69,16 @@ class MarkdownParser(BaseParser):
                 recoverable=True,
             ) from exc
 
+        front_matter: dict[str, object] = {}
+        if options.front_matter:
+            from udr_core.parsers.markdown.frontmatter import (
+                extract_front_matter,
+            )
+
+            extracted = extract_front_matter(text)
+            if extracted is not None:
+                front_matter, text = extracted
+
         if context.registry is not None:
             register_markdown_extensions(context.registry)
 
@@ -93,13 +105,26 @@ class MarkdownParser(BaseParser):
         )
         roots, title, assets = convert(tokens, state)
 
+        language = None
+        if front_matter:
+            lang = front_matter.get("lang") or front_matter.get("language")
+            if isinstance(lang, str) and lang:
+                language = lang
+
+        metadata: dict[str, object] = {
+            "parser": self.metadata.name,
+            "parser_version": self.metadata.version,
+        }
+        if front_matter:
+            metadata["front_matter"] = front_matter
+            fm_title = front_matter.get("title")
+            if isinstance(fm_title, str) and fm_title:
+                title = fm_title
+
         return Document(
             title=title,
-            language=None,
-            metadata={
-                "parser": self.metadata.name,
-                "parser_version": self.metadata.version,
-            },
+            language=language,
+            metadata=metadata,
             sources=[source_record],
             assets=sorted(assets, key=lambda asset: asset.id),
             items=state.items,

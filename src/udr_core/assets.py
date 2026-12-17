@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Asset storage contract and built-in resolutions.
 
 Parsers never embed binary payloads in the ``Document``; they store

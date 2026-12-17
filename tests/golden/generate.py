@@ -1,3 +1,6 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
+# ruff: noqa: E501  (XML fixture strings exceed the line limit by nature)
 """Regenerate the M4.9 golden corpus fixtures.
 
 Run from the repository root with the dev environment:
@@ -177,6 +180,286 @@ def make_docx() -> bytes:
     return buffer.getvalue()
 
 
+# -- XLSX -----------------------------------------------------------------
+
+XLSX_MAIN_NS = (
+    'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+)
+XLSX_REL_NS = (
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/'
+    'relationships"'
+)
+PKG_REL_NS = (
+    'xmlns="http://schemas.openxmlformats.org/package/2006/'
+    'relationships"'
+)
+OOXML_REL_NS = (
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+)
+
+
+def make_xlsx() -> bytes:
+    content_types = """<?xml version="1.0"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+</Types>"""
+    root_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}>
+  <Relationship Id="rId1" Type="{OOXML_REL_NS}/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>"""
+    workbook = f"""<?xml version="1.0"?>
+<workbook {XLSX_MAIN_NS} {XLSX_REL_NS}>
+  <sheets><sheet name="Details" sheetId="1" r:id="rId1"/></sheets>
+</workbook>"""
+    wb_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}>
+  <Relationship Id="rId1" Type="{OOXML_REL_NS}/worksheet" Target="worksheets/sheet1.xml"/>
+</Relationships>"""
+    sheet = f"""<?xml version="1.0"?>
+<worksheet {XLSX_MAIN_NS}>
+  <sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>Name</t></is></c><c r="B1" t="inlineStr"><is><t>Value</t></is></c></row>
+    <row r="2"><c r="A2" t="inlineStr"><is><t>alpha</t></is></c><c r="B2"><v>1</v></c></row>
+    <row r="3"><c r="A3" t="inlineStr"><is><t>beta</t></is></c><c r="B3"><v>2</v></c></row>
+  </sheetData>
+</worksheet>"""
+    core = """<?xml version="1.0"?>
+<cp:coreProperties
+  xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+  xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>Golden Sample</dc:title>
+</cp:coreProperties>"""
+    files = {
+        "[Content_Types].xml": content_types,
+        "_rels/.rels": root_rels,
+        "xl/workbook.xml": workbook,
+        "xl/_rels/workbook.xml.rels": wb_rels,
+        "xl/worksheets/sheet1.xml": sheet,
+        "docProps/core.xml": core,
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(files):
+            archive.writestr(name, files[name])
+    return buffer.getvalue()
+
+
+# -- PPTX -----------------------------------------------------------------
+
+P_NS = "http://schemas.openxmlformats.org/presentationml/2006/main"
+A_NS = "http://schemas.openxmlformats.org/drawingml/2006/main"
+R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _pptx_slide(inner: str) -> str:
+    return f"""<?xml version="1.0"?>
+<p:sld xmlns:p="{P_NS}" xmlns:a="{A_NS}" xmlns:r="{R_NS}">
+  <p:cSld><p:spTree><p:nvGrpSpPr/><p:grpSpPr/>{inner}</p:spTree></p:cSld>
+</p:sld>"""
+
+
+def _pptx_shape(
+    ph: str, x: int, y: int, cx: int, cy: int, paragraphs: str
+) -> str:
+    return f"""
+    <p:sp>
+      <p:nvSpPr><p:nvPr><p:ph type="{ph}"/></p:nvPr><p:cNvSpPr name="{ph}"/></p:nvSpPr>
+      <p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm></p:spPr>
+      <p:txBody><a:bodyPr/><a:lstStyle/>{paragraphs}</p:txBody>
+    </p:sp>"""
+
+
+def make_pptx() -> bytes:
+    slide1 = _pptx_slide(
+        _pptx_shape(
+            "title", 457200, 274638, 8229600, 1143000,
+            '<a:p><a:r><a:rPr sz="4400" b="1"/><a:t>Golden Sample</a:t></a:r></a:p>',
+        )
+        + _pptx_shape(
+            "body", 914400, 1828800, 7315200, 2743200,
+            '<a:p><a:r><a:t>The quick brown fox jumps over the lazy dog.</a:t></a:r></a:p>',
+        )
+        + """
+    <p:pic>
+      <p:nvPicPr><p:cNvPr id="4" name="Pic"/><p:cNvPicPr/></p:nvPicPr>
+      <p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>
+      <p:spPr><a:xfrm><a:off x="6000000" y="4000000"/><a:ext cx="914400" cy="914400"/></a:xfrm></p:spPr>
+    </p:pic>"""
+    )
+    slide2 = _pptx_slide(
+        _pptx_shape(
+            "title", 457200, 274638, 8229600, 1143000,
+            '<a:p><a:r><a:t>Details</a:t></a:r></a:p>',
+        )
+        + _pptx_shape(
+            "body", 914400, 1828800, 7315200, 3657600,
+            '<a:p><a:r><a:t>First item</a:t></a:r></a:p>'
+            '<a:p><a:r><a:t>Second item</a:t></a:r></a:p>',
+        )
+        + """
+    <p:graphicFrame>
+      <p:nvGraphicFramePr><p:cNvPr id="5" name="Tbl"/><p:cNvGraphicFramePr/></p:nvGraphicFramePr>
+      <p:xfrm><a:off x="914400" y="4000000"/><a:ext cx="4000000" cy="1200000"/></p:xfrm>
+      <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+        <a:tbl><a:tblGrid><a:gridCol w="2000000"/><a:gridCol w="2000000"/></a:tblGrid>
+          <a:tr h="370840"><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>Name</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>Value</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr>
+          <a:tr h="370840"><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>alpha</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>1</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr>
+          <a:tr h="370840"><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>beta</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>2</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc></a:tr>
+        </a:tbl>
+      </a:graphicData></a:graphic>
+    </p:graphicFrame>"""
+    )
+    content_types = """<?xml version="1.0"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="png" ContentType="image/png"/>
+  <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
+  <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+  <Override PartName="/ppt/slides/slide2.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
+</Types>"""
+    root_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}>
+  <Relationship Id="rId1" Type="{OOXML_REL_NS}/officeDocument" Target="ppt/presentation.xml"/>
+</Relationships>"""
+    presentation = f"""<?xml version="1.0"?>
+<p:presentation xmlns:p="{P_NS}" xmlns:r="{R_NS}">
+  <p:sldIdLst>
+    <p:sldId id="256" r:id="rId2"/>
+    <p:sldId id="257" r:id="rId3"/>
+  </p:sldIdLst>
+  <p:sldSz cx="9144000" cy="6858000"/>
+</p:presentation>"""
+    pres_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}>
+  <Relationship Id="rId2" Type="{OOXML_REL_NS}/slide" Target="slides/slide1.xml"/>
+  <Relationship Id="rId3" Type="{OOXML_REL_NS}/slide" Target="slides/slide2.xml"/>
+</Relationships>"""
+    slide1_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}>
+  <Relationship Id="rId2" Type="{OOXML_REL_NS}/image" Target="../media/image1.png"/>
+</Relationships>"""
+    slide2_rels = f"""<?xml version="1.0"?>
+<Relationships {PKG_REL_NS}/>
+"""
+    core = """<?xml version="1.0"?>
+<cp:coreProperties
+  xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+  xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <dc:title>Golden Sample</dc:title>
+</cp:coreProperties>"""
+    files = {
+        "[Content_Types].xml": content_types,
+        "_rels/.rels": root_rels,
+        "ppt/presentation.xml": presentation,
+        "ppt/_rels/presentation.xml.rels": pres_rels,
+        "ppt/slides/slide1.xml": slide1,
+        "ppt/slides/_rels/slide1.xml.rels": slide1_rels,
+        "ppt/slides/slide2.xml": slide2,
+        "ppt/slides/_rels/slide2.xml.rels": slide2_rels,
+        "ppt/media/image1.png": PNG_BYTES,
+        "docProps/core.xml": core,
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(files):
+            content = files[name]
+            archive.writestr(
+                name, content.encode() if isinstance(content, str) else content
+            )
+    return buffer.getvalue()
+
+
+# -- ODT ------------------------------------------------------------------
+
+ODT_OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+ODT_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+ODT_TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+ODT_STYLE = "urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+ODT_FO = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
+ODT_XLINK = "http://www.w3.org/1999/xlink"
+ODT_DRAW = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+ODT_MANIFEST = "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
+ODT_DC = "http://purl.org/dc/elements/1.1/"
+
+ODT_NS = (
+    f'xmlns:office="{ODT_OFFICE}" xmlns:text="{ODT_TEXT}" '
+    f'xmlns:table="{ODT_TABLE}" xmlns:style="{ODT_STYLE}" '
+    f'xmlns:fo="{ODT_FO}" xmlns:xlink="{ODT_XLINK}" '
+    f'xmlns:draw="{ODT_DRAW}"'
+)
+
+
+def make_odt() -> bytes:
+    content = f"""<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content {ODT_NS} office:version="1.2">
+<office:body><office:text>
+  <text:h text:outline-level="1">Golden Sample</text:h>
+  <text:p>The quick brown fox jumps over the lazy dog.</text:p>
+  <text:h text:outline-level="2">Details</text:h>
+  <text:list>
+    <text:list-item><text:p>First item</text:p></text:list-item>
+    <text:list-item><text:p>Second item</text:p></text:list-item>
+  </text:list>
+  <table:table>
+    <table:table-row>
+      <table:table-cell><text:p>Name</text:p></table:table-cell>
+      <table:table-cell><text:p>Value</text:p></table:table-cell>
+    </table:table-row>
+    <table:table-row>
+      <table:table-cell><text:p>alpha</text:p></table:table-cell>
+      <table:table-cell><text:p>1</text:p></table:table-cell>
+    </table:table-row>
+    <table:table-row>
+      <table:table-cell><text:p>beta</text:p></table:table-cell>
+      <table:table-cell><text:p>2</text:p></table:table-cell>
+    </table:table-row>
+  </table:table>
+  <draw:frame draw:name="Pic">
+    <draw:image xlink:href="Pictures/pic.png" xlink:type="simple"
+      xlink:show="embed" xlink:actuate="onLoad"/>
+  </draw:frame>
+</office:text></office:body>
+</office:document-content>"""
+    styles = f"""<?xml version="1.0" encoding="UTF-8"?>
+<office:document-styles {ODT_NS} office:version="1.2">
+<office:styles/><office:automatic-styles/><office:master-styles/>
+</office:document-styles>"""
+    manifest = f"""<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="{ODT_MANIFEST}" manifest:version="1.2">
+  <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/>
+  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
+  <manifest:file-entry manifest:full-path="Pictures/pic.png" manifest:media-type="image/png"/>
+</manifest:manifest>"""
+    meta = f"""<?xml version="1.0" encoding="UTF-8"?>
+<office:document-meta {ODT_NS} office:version="1.2"
+  xmlns:dc="{ODT_DC}">
+<office:meta><dc:title>Golden Sample</dc:title></office:meta>
+</office:document-meta>"""
+    files = {
+        "mimetype": "application/vnd.oasis.opendocument.text",
+        "content.xml": content,
+        "styles.xml": styles,
+        "META-INF/manifest.xml": manifest,
+        "meta.xml": meta,
+        "Pictures/pic.png": PNG_BYTES,
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name in sorted(files):
+            data = files[name]
+            payload = data.encode() if isinstance(data, str) else data
+            if name == "mimetype":
+                archive.writestr(name, payload, compress_type=zipfile.ZIP_STORED)
+            else:
+                archive.writestr(name, payload, compress_type=zipfile.ZIP_DEFLATED)
+    return buffer.getvalue()
+
+
 # -- EPUB -----------------------------------------------------------------
 
 CONTAINER_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -205,6 +488,8 @@ OPF_XML = """<?xml version="1.0" encoding="UTF-8"?>
     <item id="ch2" href="Text/ch2.xhtml"
       media-type="application/xhtml+xml"/>
     <item id="img" href="images/pic.png" media-type="image/png"/>
+    <item id="nav" href="nav.xhtml"
+      media-type="application/xhtml+xml" properties="nav"/>
   </manifest>
   <spine>
     <itemref idref="ch1"/>
@@ -220,6 +505,24 @@ CH1_XHTML = """<?xml version="1.0" encoding="utf-8"?>
 <h1>Golden Sample</h1>
 <p>The quick <strong>brown</strong> fox jumps over the lazy dog.</p>
 <p><img src="../images/pic.png" alt="A pic"/></p>
+</body>
+</html>"""
+
+NAV_XHTML = """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+<head><title>Contents</title></head>
+<body>
+<nav epub:type="toc" id="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="Text/ch1.xhtml">Opening</a></li>
+    <li><a href="Text/ch2.xhtml#details">Details</a>
+      <ol><li><a href="Text/ch2.xhtml#items">Items</a></li></ol>
+    </li>
+  </ol>
+</nav>
 </body>
 </html>"""
 
@@ -241,6 +544,7 @@ def make_epub() -> bytes:
         "OEBPS/content.opf": OPF_XML,
         "OEBPS/Text/ch1.xhtml": CH1_XHTML,
         "OEBPS/Text/ch2.xhtml": CH2_XHTML,
+        "OEBPS/nav.xhtml": NAV_XHTML,
         "OEBPS/images/pic.png": PNG_BYTES,
     }
     buffer = io.BytesIO()
@@ -261,6 +565,9 @@ def main() -> None:
     (OUT / "sample.pdf").write_bytes(make_pdf())
     (OUT / "sample.docx").write_bytes(make_docx())
     (OUT / "sample.epub").write_bytes(make_epub())
+    (OUT / "sample.xlsx").write_bytes(make_xlsx())
+    (OUT / "sample.pptx").write_bytes(make_pptx())
+    (OUT / "sample.odt").write_bytes(make_odt())
     for path in sorted(OUT.iterdir()):
         if path.name != "generate.py":
             print(f"{path.name}: {path.stat().st_size} bytes")

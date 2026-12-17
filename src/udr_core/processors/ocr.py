@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """OCR processor: extract text from picture items via pluggable engines.
 
 Implements the ``ProcessorPlugin`` contract: ``process`` returns a new

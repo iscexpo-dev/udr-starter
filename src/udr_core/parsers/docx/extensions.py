@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Payload schemas for ``udr.docx`` extension items.
 
 Word comments have no core UDR kind; they are emitted as

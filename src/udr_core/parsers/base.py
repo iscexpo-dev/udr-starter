@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Contracts shared by all UDR parser plugins.
 
 A parser knows how to interpret one or more source formats and produces a

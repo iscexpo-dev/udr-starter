@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Unified Document Representation core package."""
 
 from udr_core.assets import (
@@ -31,7 +33,14 @@ from udr_core.exporters import (
     ExporterRegistry,
     HtmlExporter,
     MarkdownExporter,
+    PdfExporter,
     PlaintextExporter,
+)
+from udr_core.migrations import (
+    CURRENT_SCHEMA_VERSION,
+    Migration,
+    MigrationError,
+    MigrationRegistry,
 )
 from udr_core.models import (
     Asset,
@@ -75,7 +84,18 @@ from udr_core.plugins import (
 )
 from udr_core.processors import OcrProcessor, ProcessorRegistry
 from udr_core.registry import UDRRegistry
+from udr_core.renderers import (
+    PdfRenderer,
+    PdfRenderOptions,
+    render_pdf,
+)
 from udr_core.report import provenance_report
+from udr_core.sandbox import (
+    SandboxError,
+    SandboxPolicy,
+    coerce_policy,
+    run_sandboxed,
+)
 from udr_core.theme import (
     HTMLRenderer,
     RenderError,
@@ -92,7 +112,7 @@ from udr_core.theme import (
     render_html,
 )
 
-__version__ = "0.2.0"
+__version__ = "1.0.0rc1"
 
 __all__ = [
     "Asset",
@@ -120,6 +140,7 @@ __all__ = [
     "to_css_variables",
     "to_dtcg",
     "BoundingBox",
+    "CURRENT_SCHEMA_VERSION",
     "Document",
     "DocumentItem",
     "ExporterPlugin",
@@ -135,6 +156,9 @@ __all__ = [
     "MarkdownExporter",
     "MarkdownOptions",
     "MarkdownParser",
+    "Migration",
+    "MigrationError",
+    "MigrationRegistry",
     "OcrProcessor",
     "Page",
     "ParseError",
@@ -143,6 +167,9 @@ __all__ = [
     "ParserOptions",
     "ParserPlugin",
     "ParserRegistry",
+    "PdfExporter",
+    "PdfRenderOptions",
+    "PdfRenderer",
     "PictureItem",
     "PlaintextExporter",
     "PluginManifest",
@@ -153,6 +180,8 @@ __all__ = [
     "provenance_report",
     "RenderError",
     "ResolvedTheme",
+    "SandboxError",
+    "SandboxPolicy",
     "resolve_asset_bytes",
     "SectionItem",
     "Source",
@@ -171,9 +200,12 @@ __all__ = [
     "ThemePackage",
     "ThemeResolver",
     "TransformationRecord",
+    "coerce_policy",
     "UDRPlugin",
     "UDRRegistry",
     "discover_plugin_entry_points",
     "load_theme",
     "render_html",
+    "render_pdf",
+    "run_sandboxed",
 ]

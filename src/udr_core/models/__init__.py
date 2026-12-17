@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from udr_core.models.assets import Asset
 from udr_core.models.document import Document
 from udr_core.models.elements import (

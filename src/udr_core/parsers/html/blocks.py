@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Block-level conversion: HTML DOM -> UDR items.
 
 Mirrors the Markdown converter's structure: a top-level driver places

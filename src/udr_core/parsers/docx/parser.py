@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """DOCX parser: OOXML package -> structured UDR ``Document``.
 
 Uses ``python-docx`` for package access plus direct XML traversal for

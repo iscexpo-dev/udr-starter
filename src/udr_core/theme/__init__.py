@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Theme loading, inheritance, template rendering, and HTML output for UDR."""
 
 from udr_core.theme.errors import (

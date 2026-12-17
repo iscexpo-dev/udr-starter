@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Inline conversion: ``w:p`` XML -> (text, TextRuns, references).
 
 Walks the paragraph XML directly (not ``paragraph.runs``) so tracked

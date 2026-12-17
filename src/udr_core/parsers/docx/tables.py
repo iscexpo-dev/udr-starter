@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Table conversion: ``w:tbl`` -> ``TableItem``.
 
 Preserves grid structure: ``w:gridSpan`` -> ``column_span``,

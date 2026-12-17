@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Acceptance tests for the M4.6 EPUB parser."""
 
 from __future__ import annotations
@@ -400,7 +402,8 @@ class TestRegistryAndRendering:
             p.metadata.name for p in ParserRegistry.builtin().parsers()
         ]
         assert names == [
-            "docx", "epub", "html", "image", "markdown", "pdf", "plaintext"
+            "docx", "epub", "html", "image", "markdown", "odt", "pdf",
+            "plaintext", "pptx", "xlsx",
         ]
 
     def test_renders_light_and_dark(self) -> None:
@@ -410,3 +413,164 @@ class TestRegistryAndRendering:
         assert "Test Book" in light or "Chapter One" in light
         assert "Opening" in light
         assert light != dark
+
+
+NAV_XHTML = """<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:epub="http://www.idpf.org/2007/ops" lang="en">
+<head><title>Contents</title></head>
+<body>
+<nav epub:type="toc" id="toc">
+  <h1>Contents</h1>
+  <ol>
+    <li><a href="Text/ch1.xhtml">Chapter One</a></li>
+    <li><a href="Text/ch2.xhtml#details">Chapter Two</a>
+      <ol><li><a href="Text/ch2.xhtml#list">The List</a></li></ol>
+    </li>
+  </ol>
+</nav>
+</body>
+</html>"""
+
+OPF_WITH_NAV = OPF_XML.replace(
+    '<item id="css" href="style.css" media-type="text/css"/>',
+    '<item id="css" href="style.css" media-type="text/css"/>\n'
+    '    <item id="nav" href="nav.xhtml"\n'
+    '      media-type="application/xhtml+xml" properties="nav"/>',
+)
+
+OPF_NCX = """<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0"
+  unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">urn:uuid:test-book</dc:identifier>
+    <dc:title>Test Book</dc:title>
+    <dc:language>en</dc:language>
+  </metadata>
+  <manifest>
+    <item id="ch1" href="Text/ch1.xhtml"
+      media-type="application/xhtml+xml"/>
+    <item id="ch2" href="Text/ch2.xhtml"
+      media-type="application/xhtml+xml"/>
+    <item id="ncx" href="toc.ncx"
+      media-type="application/x-dtbncx+xml"/>
+  </manifest>
+  <spine toc="ncx">
+    <itemref idref="ch1"/>
+    <itemref idref="ch2"/>
+  </spine>
+</package>"""
+
+NCX_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head><meta name="dtb:uid" content="urn:uuid:test-book"/></head>
+  <docTitle><text>Test Book</text></docTitle>
+  <navMap>
+    <navPoint id="np1" playOrder="1">
+      <navLabel><text>Chapter One</text></navLabel>
+      <content src="Text/ch1.xhtml"/>
+      <navPoint id="np2" playOrder="2">
+        <navLabel><text>Chapter Two</text></navLabel>
+        <content src="Text/ch2.xhtml#details"/>
+      </navPoint>
+    </navPoint>
+  </navMap>
+</ncx>"""
+
+
+class TestToc:
+    def test_epub3_nav_document(self) -> None:
+        doc = parse_epub(
+            make_epub(
+                {
+                    "OEBPS/content.opf": OPF_WITH_NAV,
+                    "OEBPS/nav.xhtml": NAV_XHTML,
+                }
+            )
+        )
+        toc = doc.metadata["toc"]
+        assert toc == [
+            {
+                "title": "Chapter One",
+                "href": "OEBPS/Text/ch1.xhtml",
+                "depth": 0,
+            },
+            {
+                "title": "Chapter Two",
+                "href": "OEBPS/Text/ch2.xhtml",
+                "depth": 0,
+                "fragment": "details",
+            },
+            {
+                "title": "The List",
+                "href": "OEBPS/Text/ch2.xhtml",
+                "depth": 1,
+                "fragment": "list",
+            },
+        ]
+
+    def test_epub2_ncx(self) -> None:
+        doc = parse_epub(
+            make_epub(
+                {
+                    "OEBPS/content.opf": OPF_NCX,
+                    "OEBPS/toc.ncx": NCX_XML,
+                }
+            )
+        )
+        toc = doc.metadata["toc"]
+        assert toc[0]["title"] == "Chapter One"
+        assert toc[0]["href"] == "OEBPS/Text/ch1.xhtml"
+        assert toc[1]["title"] == "Chapter Two"
+        assert toc[1]["href"] == "OEBPS/Text/ch2.xhtml"
+        assert toc[1]["fragment"] == "details"
+        assert toc[1]["depth"] == 1
+
+    def test_include_toc_disabled(self) -> None:
+        doc = parse_epub(
+            make_epub(
+                {
+                    "OEBPS/content.opf": OPF_WITH_NAV,
+                    "OEBPS/nav.xhtml": NAV_XHTML,
+                }
+            ),
+            options=EpubOptions(include_toc=False),
+        )
+        assert "toc" not in doc.metadata
+
+    def test_no_toc_is_absent_not_empty(self) -> None:
+        doc = parse_epub(make_epub())
+        assert "toc" not in doc.metadata
+
+    def test_missing_nav_member_warns(self) -> None:
+        doc = parse_epub(
+            make_epub({"OEBPS/content.opf": OPF_WITH_NAV})
+        )
+        warnings = doc.metadata.get("warnings", [])
+        assert any(w["code"] == "missing-member" for w in warnings)
+        assert "toc" not in doc.metadata
+
+    def test_missing_nav_member_falls_back_to_ncx(self) -> None:
+        # OPF declares both a nav item and spine toc; the nav member is
+        # absent so the NCX is used instead.
+        opf = OPF_WITH_NAV.replace(
+            '<spine>', '<spine toc="ncx">'
+        ).replace(
+            '</manifest>',
+            '    <item id="ncx" href="toc.ncx"\n'
+            '      media-type="application/x-dtbncx+xml"/>\n  </manifest>',
+        )
+        doc = parse_epub(
+            make_epub(
+                {
+                    "OEBPS/content.opf": opf,
+                    "OEBPS/toc.ncx": NCX_XML,
+                }
+            )
+        )
+        toc = doc.metadata["toc"]
+        assert toc[0]["title"] == "Chapter One"
+        assert toc[1]["title"] == "Chapter Two"
+        warnings = doc.metadata.get("warnings", [])
+        assert any(w["code"] == "missing-member" for w in warnings)

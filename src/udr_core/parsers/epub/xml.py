@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Hardened XML helpers for OPF/container parsing.
 
 Uses stdlib ``xml.etree.ElementTree``: external entities are never

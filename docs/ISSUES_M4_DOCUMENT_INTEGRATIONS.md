@@ -19,7 +19,7 @@ Critical acceptance criterion: **the same UDR document must render through diffe
 - [x] Block mapping: headings -> `SectionItem` hierarchy (level + `title_runs`), paragraphs -> `TextItem`, lists -> `GroupItem(role=list)` + `TextItem(role=list_item)` (nested lists wrapped in `list_item` groups), fenced/indented code -> `udr.markdown:code_block` extension, quotes -> `role="quote"`/blockquote groups, GFM tables -> `TableItem` (header rows, column align in metadata), `---` -> `udr.markdown:thematic_break`, task lists -> `task_state` metadata.
 - [x] Inline structure: additive `TextRun` model (`models/inline.py`) on `TextItem.runs`, `TableCell.runs`, `SectionItem.title_runs` — bold/italic/code/strike/links/footnotes/inline images preserved; plain `text`/`title` remain flattened fallbacks. Raw inline HTML stays literal text.
 - [x] Images -> `PictureItem` + `Asset` records with `uri` references (no binary embedding, no fetching); inline images -> `TextRun.image` + `Asset`.
-- [ ] Front matter -> `Document.metadata`; title inference rules documented. (Deferred: no front-matter plugin enabled in M4.2; title = first heading text.)
+- [x] Front matter -> `Document.metadata`; title inference rules documented. (Done in M9: `MarkdownOptions.front_matter` extracts a flat `key: value` block into `metadata["front_matter"]`, maps `lang`/`language` → `Document.language`, and lets a non-empty `title` override heading-derived titles.)
 - [x] Provenance: `extraction_method="markdown"`, char-offset `source_span` + `metadata.source_lines` per block; `Source.sha256` recorded.
 - [x] Security: `allow_html="disabled"` default (HTML rules off), `max_nesting` bound, `read_source` size cap, no remote fetching.
 - [x] Options: `MarkdownOptions` — `gfm` master switch + per-feature overrides (tables/strikethrough/tasklists/autolink/linkify/footnotes), `allow_html`, `max_nesting`, encoding.
@@ -89,10 +89,10 @@ Critical acceptance criterion: **the same UDR document must render through diffe
 
 ## Deferred
 
-- Markdown front matter -> `Document.metadata` (deferred from M4.2; see Issue 2 — title currently = first heading text).
+- ~~Markdown front matter -> `Document.metadata`~~ — **done in M9** (`MarkdownOptions.front_matter`; see `ISSUES_M9_PARSER_COMPLETENESS.md`).
 - PDF table detection (pypdf exposes no table structure; would need a layout-analysis processor or a heavier extractor).
-- PDF link annotations -> `TextRun.link`, embedded font subset decoding edge cases, rotated-text geometry.
-- EPUB navigation documents (EPUB3 `nav.xhtml` landmarks / EPUB2 NCX TOC) — spine order is used as-is; a table-of-contents `GroupItem` is deferred.
+- ~~PDF link annotations -> `TextRun.link`~~ — **done in M9** (`PdfOptions.extract_links`; item-granularity bbox matching). Still deferred: embedded font subset decoding edge cases, rotated-text geometry.
+- ~~EPUB navigation documents (EPUB3 `nav.xhtml` / EPUB2 NCX TOC)~~ — **done in M9** as `Document.metadata["toc"]` entries; a table-of-contents `GroupItem`/section mapping remains deferred.
 - EPUB font obfuscation (IDPF FONT obfuscation) and DRM (Adobe/Adept) — encrypted entries are skipped with warnings, never decrypted.
 - EPUB `linear="no"` spine items are included in reading order rather than segregated.
 - XLSX/PPTX/RTF/ODT parsers (same plugin pattern applies later).

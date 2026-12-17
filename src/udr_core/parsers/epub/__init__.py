@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """EPUB ingestion: OCF package -> spine-ordered UDR ``Document``.
 
 An EPUB is a ZIP containing ``META-INF/container.xml`` (which points at

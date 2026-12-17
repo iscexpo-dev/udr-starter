@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Inline content runs for rich text.
 
 ``TextRun`` describes a span of text with optional inline formatting.

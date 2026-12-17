@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Built-in plain-text parser: the reference implementation for M4.1."""
 
 from __future__ import annotations

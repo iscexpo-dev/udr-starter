@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Markdown exporter (M5).
 
 Serializes a ``Document`` to GitHub-flavored Markdown. Sections become

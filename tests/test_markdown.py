@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Acceptance tests for the M4.2 Markdown parser."""
 
 from __future__ import annotations
@@ -439,3 +441,92 @@ class TestThemeIntegration:
         doc = parse_markdown("| A |\n|---|\n| b |\n")
         html = render_html(doc, "udr-default")
         assert "<table" in html and "<th" in html
+
+
+class TestFrontMatter:
+    def test_front_matter_extracted_to_metadata(self) -> None:
+        doc = parse_markdown(
+            "---\n"
+            "title: My Post\n"
+            "lang: en\n"
+            "tags: [news, tech]\n"
+            "draft: false\n"
+            "count: 42\n"
+            "---\n"
+            "\n"
+            "# Heading\n"
+            "\n"
+            "Body text.\n"
+        )
+        fm = doc.metadata["front_matter"]
+        assert fm == {
+            "title": "My Post",
+            "lang": "en",
+            "tags": ["news", "tech"],
+            "draft": False,
+            "count": 42,
+        }
+        assert doc.language == "en"
+        # Front-matter title overrides the heading-derived title.
+        assert doc.title == "My Post"
+
+    def test_front_matter_masked_from_body(self) -> None:
+        doc = parse_markdown(
+            "---\ntitle: T\n---\n\n# Real Heading\n\nBody.\n"
+        )
+        texts = [i.text for i in text_items(doc)]
+        assert not any("title:" in t or t.strip() == "---" for t in texts)
+        section_titles = [
+            i.title for i in doc.items if isinstance(i, SectionItem)
+        ]
+        assert "Real Heading" in section_titles
+
+    def test_front_matter_preserves_line_numbers(self) -> None:
+        doc = parse_markdown(
+            "---\n"
+            "title: T\n"
+            "a: 1\n"
+            "b: 2\n"
+            "---\n"
+            "\n"
+            "\n"
+            "Body on line eight.\n"
+        )
+        body = next(
+            i for i in text_items(doc) if "line eight" in i.text
+        )
+        assert body.metadata["source_lines"]["start"] == 8
+
+    def test_language_alias(self) -> None:
+        doc = parse_markdown("---\nlanguage: fr\n---\n\nTexte.\n")
+        assert doc.language == "fr"
+
+    def test_disabled_front_matter(self) -> None:
+        doc = parse_markdown(
+            "---\ntitle: T\n---\n\nBody.\n",
+            options=MarkdownOptions(front_matter=False),
+        )
+        assert "front_matter" not in doc.metadata
+
+    def test_unterminated_front_matter_is_body(self) -> None:
+        doc = parse_markdown("---\ntitle: T\n\nBody without close.\n")
+        assert "front_matter" not in doc.metadata
+
+    def test_empty_front_matter_block(self) -> None:
+        doc = parse_markdown("---\n---\n\nBody.\n")
+        # Empty data dict is falsy -> not stored, but still masked.
+        assert "front_matter" not in doc.metadata
+        texts = [i.text for i in text_items(doc)]
+        assert not any("---" in t for t in texts)
+
+    def test_comments_and_ignored_lines(self) -> None:
+        doc = parse_markdown(
+            "---\n"
+            "# a comment\n"
+            "title: T\n"
+            "not a kv line !!!\n"
+            "  nested: ignored\n"
+            "---\n\nBody.\n"
+        )
+        fm = doc.metadata["front_matter"]
+        assert fm == {"title": "T"}

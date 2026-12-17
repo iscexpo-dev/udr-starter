@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Provenance helpers for the DOCX parser.
 
 Every item records the OOXML part it came from plus structural

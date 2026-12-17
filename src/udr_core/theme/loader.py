@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Theme package loading and inheritance resolution."""
 
 from __future__ import annotations

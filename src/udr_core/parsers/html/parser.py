@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """HTML parser: tolerant HTML -> structured UDR ``Document``.
 
 Uses stdlib ``html.parser`` for a forgiving token stream with line/column

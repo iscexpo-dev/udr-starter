@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Image asset extraction for the DOCX parser.
 
 Embedded media lives inside the package (``word/media/*``). Bytes are

@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Tests for the M4.8 ``udr-report`` provenance completeness report."""
 
 from __future__ import annotations

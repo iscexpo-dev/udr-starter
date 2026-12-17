@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Shared exporter plumbing: options models and document walking."""
 
 from __future__ import annotations

@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Tests for the M4.8 AssetStore contract and checksum population."""
 
 from __future__ import annotations

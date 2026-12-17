@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """``udr-export`` command line interface."""
 
 from __future__ import annotations
@@ -52,6 +54,11 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="exporter options as a JSON object, or @path/to/file.json",
     )
+    parser.add_argument(
+        "--sandbox",
+        default=None,
+        help="sandbox policy as a JSON object, or @path/to/file.json",
+    )
     return parser
 
 
@@ -80,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         options = _load_options(args.exporter_options)
+        sandbox = _load_options(args.sandbox)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"udr-export: error: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -110,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
                 destination,
                 exporter_name=exporter_name,
                 options=options,
+                sandbox=sandbox,
             )
         except ExporterError as exc:
             payload = {

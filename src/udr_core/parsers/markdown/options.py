@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Options schema for the Markdown parser."""
 
 from __future__ import annotations
@@ -28,6 +30,9 @@ class MarkdownOptions(ParserOptions):
     autolink: bool | None = None
     linkify: bool = False
     footnotes: bool = True
+    front_matter: bool = True
+    """Parse a leading ``---`` fenced ``key: value`` block into
+    ``Document.metadata['front_matter']`` and mask it from the body."""
 
     # Raw HTML handling. When False the HTML rules are disabled so markup
     # stays literal text. When True, HTML blocks become

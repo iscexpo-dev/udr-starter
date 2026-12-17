@@ -4,19 +4,22 @@ build-backend = "hatchling.build"
 
 [project]
 name = "udr-core"
-version = "0.2.0"
+version = "1.0.0rc1"
 description = "An extensible, Pydantic-based unified document representation."
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.11"
-authors = [{ name = "UDR Contributors" }]
+authors = [{ name = "KhulnaSoft, Ltd." }]
 keywords = ["document", "pydantic", "document-ai", "interoperability", "schema"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Text Processing",
 ]
 dependencies = [
@@ -46,10 +49,26 @@ udr-render = "udr_core.theme.cli:main"
 udr-convert = "udr_core.parsers.cli:main"
 udr-report = "udr_core.report:main"
 udr-export = "udr_core.exporters.cli:main"
+udr-migrate = "udr_core.migrations.cli:main"
 
 [project.entry-points."udr.plugins"]
 # Third-party plugin distributions register a factory or plugin class here.
 # Example: example = "udr_example_plugin:ExamplePlugin"
+
+[tool.hatch.build]
+exclude = [
+  ".git",
+  ".venv",
+  ".venv-*",
+  ".mypy_cache",
+  ".pytest_cache",
+  ".ruff_cache",
+  ".coverage",
+  "htmlcov",
+  "build",
+  "dist",
+  "*.egg-info",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/udr_core"]

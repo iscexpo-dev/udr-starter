@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Materialize EPUB package members into UDR ``Asset`` records.
 
 Image bytes live inside the EPUB ZIP. When ``ParserContext.assets_dir``

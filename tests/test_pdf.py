@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Acceptance tests for the M4.4 PDF parser."""
 
 from __future__ import annotations
@@ -376,3 +378,240 @@ class TestThemeRendering:
         light = render_html(doc, "udr-default")
         dark = render_html(doc, "udr-default", design_system="editorial-dark")
         assert light != dark
+
+
+def add_link_annotation(
+    data: bytes,
+    page_index: int,
+    rect: tuple[float, float, float, float],
+    uri: str,
+) -> bytes:
+    """Inject a ``/Link`` URI annotation; ``rect`` is top-left page coords."""
+    from pypdf import PdfReader
+    from pypdf.generic import (
+        ArrayObject,
+        DictionaryObject,
+        NameObject,
+        RectangleObject,
+        TextStringObject,
+    )
+
+    reader = PdfReader(io.BytesIO(data))
+    writer = PdfWriter()
+    writer.append(reader)
+    page = writer.pages[page_index]
+    x0, y0, x1, y1 = rect
+    # Convert top-left rect to PDF bottom-left space.
+    annot = DictionaryObject()
+    annot[NameObject("/Type")] = NameObject("/Annot")
+    annot[NameObject("/Subtype")] = NameObject("/Link")
+    annot[NameObject("/Rect")] = RectangleObject(
+        [x0, PAGE_H - y1, x1, PAGE_H - y0]
+    )
+    action = DictionaryObject()
+    action[NameObject("/S")] = NameObject("/URI")
+    action[NameObject("/URI")] = TextStringObject(uri)
+    annot[NameObject("/A")] = action
+    existing = page.get("/Annots")
+    annots = ArrayObject(list(existing)) if existing is not None else ArrayObject()
+    annots.append(annot)
+    page[NameObject("/Annots")] = annots
+    buffer = io.BytesIO()
+    writer.write(buffer)
+    return buffer.getvalue()
+
+
+class TestLinkAnnotations:
+    def test_uri_link_attaches_to_overlapping_item(self) -> None:
+        data = make_pdf(
+            [[{"text": "Visit example.com now", "y": 100}]]
+        )
+        # Generous rect covering the text line.
+        data = add_link_annotation(
+            data, 0, (60, 90, 400, 115), "https://example.com"
+        )
+        doc = parse_pdf(data)
+        linked = [
+            item
+            for item in doc.items
+            if isinstance(item, TextItem)
+            and item.runs
+            and any(r.link for r in item.runs)
+        ]
+        assert len(linked) == 1
+        assert "example.com" in linked[0].text
+        assert all(
+            r.link == "https://example.com" for r in linked[0].runs
+        )
+
+    def test_link_join_invariant_preserved(self) -> None:
+        data = make_pdf([[{"text": "Click here", "y": 100}]])
+        data = add_link_annotation(
+            data, 0, (60, 90, 300, 115), "https://x.test"
+        )
+        doc = parse_pdf(data)
+        item = next(i for i in doc.items if i.text == "Click here")
+        assert item.runs is not None
+        assert "".join(r.text for r in item.runs) == item.text
+
+    def test_no_annotation_means_no_runs(self) -> None:
+        doc = parse_pdf(make_pdf([[{"text": "plain", "y": 100}]]))
+        item = next(i for i in doc.items if i.text == "plain")
+        assert item.runs is None
+
+    def test_rect_outside_text_not_linked(self) -> None:
+        data = make_pdf([[{"text": "Body text", "y": 100}]])
+        data = add_link_annotation(
+            data, 0, (60, 600, 300, 620), "https://nowhere.test"
+        )
+        doc = parse_pdf(data)
+        item = next(i for i in doc.items if "Body" in i.text)
+        assert item.runs is None or not any(
+            r.link for r in (item.runs or [])
+        )
+
+    def test_extract_links_disabled(self) -> None:
+        data = make_pdf([[{"text": "Link me", "y": 100}]])
+        data = add_link_annotation(
+            data, 0, (60, 90, 300, 115), "https://x.test"
+        )
+        doc = parse_pdf(data, options=PdfOptions(extract_links=False))
+        for item in doc.items:
+            assert item.runs is None or not any(
+                r.link for r in item.runs
+            )
+
+    def test_internal_dest_annotation_ignored(self) -> None:
+        from pypdf import PdfReader
+        from pypdf.generic import (
+            ArrayObject,
+            DictionaryObject,
+            NameObject,
+            RectangleObject,
+        )
+
+        data = make_pdf([[{"text": "Internal", "y": 100}]])
+        reader = PdfReader(io.BytesIO(data))
+        writer = PdfWriter()
+        writer.append(reader)
+        page = writer.pages[0]
+        annot = DictionaryObject()
+        annot[NameObject("/Type")] = NameObject("/Annot")
+        annot[NameObject("/Subtype")] = NameObject("/Link")
+        annot[NameObject("/Rect")] = RectangleObject(
+            [60, PAGE_H - 115, 300, PAGE_H - 90]
+        )
+        annot[NameObject("/Dest")] = ArrayObject(
+            [writer.pages[0].indirect_reference, NameObject("/Fit")]
+        )
+        page[NameObject("/Annots")] = ArrayObject([annot])
+        buffer = io.BytesIO()
+        writer.write(buffer)
+        doc = parse_pdf(buffer.getvalue())
+        item = next(i for i in doc.items if "Internal" in i.text)
+        assert item.runs is None or not any(
+            r.link for r in item.runs
+        )
+
+
+def _table_ops(
+    rows: list[tuple[str, str]],
+    *,
+    y0: float = 120.0,
+    pitch: float = 14.0,
+    size: float = 10.0,
+    header_bold: bool = False,
+) -> list[dict[str, Any]]:
+    """Two-column table: each cell is a separate text operation."""
+    ops: list[dict[str, Any]] = []
+    for row_index, (left, right) in enumerate(rows):
+        bold = header_bold and row_index == 0
+        font = "F2" if bold else "F1"
+        y = y0 + row_index * pitch
+        ops.append({"text": left, "x": 72, "y": y, "size": size, "font": font})
+        ops.append({"text": right, "x": 300, "y": y, "size": size, "font": font})
+    return ops
+
+
+class TestTableDetection:
+    def test_aligned_columns_become_table_item(self) -> None:
+        from udr_core.models.elements import TableItem
+
+        ops = _table_ops(
+            [("Name", "Value"), ("Alpha", "1"), ("Beta", "2"), ("Gamma", "3")],
+            header_bold=True,
+        )
+        doc = parse_pdf(make_pdf([ops]))
+        tables = [i for i in doc.items if isinstance(i, TableItem)]
+        assert len(tables) == 1
+        table = tables[0]
+        assert table.metadata["detected"] == "pdf-geometry"
+        assert table.header_row_count == 1
+        grid = [[c.text for c in row.cells] for row in table.rows]
+        assert grid == [
+            ["Name", "Value"],
+            ["Alpha", "1"],
+            ["Beta", "2"],
+            ["Gamma", "3"],
+        ]
+        assert table.rows[0].cells[0].is_header is True
+        assert table.rows[1].cells[0].is_header is False
+        assert table.layout and table.layout[0].unit == "pt"
+        assert table.provenance[0].source_page == 1
+        # Consumed lines must not also appear as paragraph text.
+        assert not any("Alpha" in t for t in texts(doc))
+
+    def test_table_sits_in_reading_order(self) -> None:
+        from udr_core.models.elements import TableItem
+
+        ops = [{"text": "Intro.", "y": 60}]
+        ops += _table_ops([("A", "1"), ("B", "2"), ("C", "3")], y0=120)
+        ops.append({"text": "Outro.", "y": 200})
+        doc = parse_pdf(make_pdf([ops]))
+        kinds = [
+            "table" if isinstance(i, TableItem) else "text"
+            for i in doc.items
+        ]
+        assert kinds == ["text", "table", "text"]
+
+    def test_two_row_run_is_not_a_table(self) -> None:
+        from udr_core.models.elements import TableItem
+
+        ops = _table_ops([("A", "1"), ("B", "2")])
+        doc = parse_pdf(make_pdf([ops]))
+        assert not any(isinstance(i, TableItem) for i in doc.items)
+
+    def test_single_fragment_rows_not_detected(self) -> None:
+        """Whole-row text ops carry no column signal; stay text flow."""
+        from udr_core.models.elements import TableItem
+
+        ops = [
+            {"text": f"Name{i}    Value{i}", "x": 72, "y": 120 + i * 14}
+            for i in range(4)
+        ]
+        doc = parse_pdf(make_pdf([ops]))
+        assert not any(isinstance(i, TableItem) for i in doc.items)
+
+    def test_misaligned_fragments_rejected(self) -> None:
+        from udr_core.models.elements import TableItem
+
+        ops = _table_ops([("A", "1"), ("B", "2"), ("C", "3")])
+        # A third fragment on one row only: its column is populated once.
+        ops.append({"text": "stray", "x": 500, "y": 134, "size": 10})
+        doc = parse_pdf(make_pdf([ops]))
+        assert not any(isinstance(i, TableItem) for i in doc.items)
+
+    def test_detect_tables_option_disables(self) -> None:
+        from udr_core.models.elements import TableItem
+
+        ops = _table_ops([("A", "1"), ("B", "2"), ("C", "3")])
+        doc = parse_pdf(
+            make_pdf([ops]), options=PdfOptions(detect_tables=False)
+        )
+        assert not any(isinstance(i, TableItem) for i in doc.items)
+
+    def test_table_only_document_has_no_text_layer_warning(self) -> None:
+        ops = _table_ops([("A", "1"), ("B", "2"), ("C", "3")])
+        doc = parse_pdf(make_pdf([ops]))
+        warnings = doc.metadata.get("warnings", [])
+        assert not any(w["code"] == "no-text-layer" for w in warnings)

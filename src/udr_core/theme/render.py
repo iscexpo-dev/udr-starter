@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """HTML renderer: Document + ResolvedTheme -> HTML string.
 
 The renderer never mutates the input ``Document``. Themes supply templates;

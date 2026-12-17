@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Payload schemas for ``udr.html`` extension items.
 
 HTML constructs without a core UDR kind (preformatted blocks, horizontal

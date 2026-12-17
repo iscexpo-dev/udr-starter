@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Minimal DOM built on stdlib ``html.parser``.
 
 ``html.parser`` never raises on malformed markup and reports the line and

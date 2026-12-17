@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Document processors: post-parse transformations.
 
 Processors implement the ``ProcessorPlugin`` protocol — they take a

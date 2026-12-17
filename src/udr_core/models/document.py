@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from __future__ import annotations
 
 from typing import Any
@@ -18,6 +20,9 @@ from udr_core.models.provenance import (
     TransformationRecord,
 )
 
+SCHEMA_VERSION = "0.1.0"
+"""UDR document schema version emitted by this release."""
+
 
 class Document(UDRModel):
     """Canonical UDR document envelope.
@@ -27,7 +32,7 @@ class Document(UDRModel):
     (sections and groups) reference children by item UUID.
     """
 
-    schema_version: str = "0.1.0"
+    schema_version: str = SCHEMA_VERSION
     id: UUID = Field(default_factory=uuid4)
     title: str | None = None
     language: str | None = None

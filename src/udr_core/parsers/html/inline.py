@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Inline conversion: DOM nodes -> (plain text, TextRuns).
 
 Whitespace is collapsed the way browsers do for normal flow content

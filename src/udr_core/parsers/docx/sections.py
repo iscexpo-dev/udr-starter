@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Section properties: ``w:sectPr`` -> section metadata.
 
 DOCX pagination is renderer-dependent, so sections are preserved as

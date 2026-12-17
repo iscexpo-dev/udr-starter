@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Shared OOXML constants and helpers for the DOCX parser.
 
 All WordprocessingML access goes through these qualified names so the

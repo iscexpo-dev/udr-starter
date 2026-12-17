@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """PDF text extraction and layout analysis.
 
 Uses ``pypdf``'s ``visitor_text`` callback, which reports each text
@@ -6,8 +8,10 @@ dictionary. Fragments are clustered into visual lines (tolerance based on
 font size), lines into paragraph blocks (vertical-gap heuristic), and
 blocks are classified as headings when their font size exceeds the
 document median by a fixed ratio. PDF has no semantic markup, so this is
-a best-effort geometric reconstruction: multi-column layouts, rotated
-text, and complex tables degrade to reading-order text flow.
+a best-effort geometric reconstruction: aligned multi-fragment line
+runs are detected as tables (``detect_tables``), while multi-column
+layouts, rotated text, and irregular tables degrade to reading-order
+text flow.
 """
 
 from __future__ import annotations
@@ -219,16 +223,35 @@ def _line_segments(line: Line) -> list[tuple[str, bool, bool]]:
     return segments
 
 
-def blocks_for_page(
-    fragments: list[Fragment],
+@dataclass
+class TableSpec:
+    """A geometrically detected table region on one page."""
+
+    rows: list[list[str]]
+    header_rows: int
+    x: float
+    y: float
+    width: float
+    height: float
+    font_size: float
+
+
+def blocks_for_lines(
+    lines: list[Line],
     *,
     page_index: int,
     page_number: int,
     page_width: float,
     page_height: float,
+    skip: frozenset[int] | set[int] | None = None,
 ) -> list[Block]:
-    """Group a page's fragments into paragraph-level blocks."""
-    lines = group_lines(fragments)
+    """Group ``lines`` into paragraph-level blocks.
+
+    ``skip`` holds indices into ``lines`` consumed by table detection;
+    a skipped line forces a block boundary so surrounding prose is not
+    glued across the table region.
+    """
+    skipped = skip or frozenset()
     blocks: list[Block] = []
     current: list[Line] = []
 
@@ -245,7 +268,11 @@ def blocks_for_page(
             )
         )
 
-    for line in lines:
+    for index, line in enumerate(lines):
+        if index in skipped:
+            flush()
+            current = []
+            continue
         if current:
             prev = current[-1]
             delta = line.y - prev.y
@@ -256,6 +283,203 @@ def blocks_for_page(
         current.append(line)
     flush()
     return blocks
+
+
+def blocks_for_page(
+    fragments: list[Fragment],
+    *,
+    page_index: int,
+    page_number: int,
+    page_width: float,
+    page_height: float,
+) -> list[Block]:
+    """Group a page's fragments into paragraph-level blocks."""
+    return blocks_for_lines(
+        group_lines(fragments),
+        page_index=page_index,
+        page_number=page_number,
+        page_width=page_width,
+        page_height=page_height,
+    )
+
+
+# -- geometric table detection --------------------------------------------
+
+# A table row must have at least this many text fragments (cells).
+_MIN_ROW_FRAGMENTS = 2
+
+# Minimum consecutive row-like lines before a region is a table candidate.
+_MIN_TABLE_ROWS = 3
+
+# Max vertical gap between consecutive rows, as a multiple of line height.
+_TABLE_ROW_GAP = 1.6
+
+# Column x-tolerance and inter-column gap, as multiples of font size.
+_COLUMN_X_TOL_RATIO = 0.3
+_COLUMN_GAP_RATIO = 0.6
+_COLUMN_X_TOL_MIN = 2.5
+_COLUMN_GAP_MIN = 3.0
+
+# A column must be populated by at least this fraction of the rows.
+_COLUMN_MIN_USAGE = 0.5
+
+
+def detect_tables(lines: list[Line]) -> tuple[list[TableSpec], set[int]]:
+    """Detect aligned multi-fragment line runs that look like tables.
+
+    Conservative by design: a candidate is a run of at least
+    ``_MIN_TABLE_ROWS`` consecutive lines each carrying at least two
+    fragments, whose fragment x-positions cluster into stable columns,
+    where every inter-column gap is wide enough to be a gutter rather
+    than a word space, and where every cluster is populated by at least
+    half the rows. Anything ambiguous stays ordinary text flow.
+
+    Returns ``(specs, consumed_line_indices)``.
+    """
+    consumed: set[int] = set()
+    specs: list[TableSpec] = []
+    index = 0
+    count = len(lines)
+    while index < count:
+        if len(lines[index].fragments) < _MIN_ROW_FRAGMENTS:
+            index += 1
+            continue
+        run: list[tuple[int, Line]] = []
+        cursor = index
+        while cursor < count:
+            line = lines[cursor]
+            if len(line.fragments) < _MIN_ROW_FRAGMENTS:
+                break
+            if run:
+                prev = run[-1][1]
+                gap = line.y - (prev.y + prev.height)
+                if gap > _TABLE_ROW_GAP * max(prev.height, line.height):
+                    break
+            run.append((cursor, line))
+            cursor += 1
+        if len(run) >= _MIN_TABLE_ROWS:
+            spec = _table_from_lines(run)
+            if spec is not None:
+                specs.append(spec)
+                consumed.update(line_index for line_index, _ in run)
+                index = cursor
+                continue
+        index += 1
+    return specs, consumed
+
+
+def _table_from_lines(run: list[tuple[int, Line]]) -> TableSpec | None:
+    lines = [line for _index, line in run]
+    sizes = sorted(line.font_size for line in lines)
+    median = sizes[len(sizes) // 2]
+    x_tol = max(_COLUMN_X_TOL_MIN, _COLUMN_X_TOL_RATIO * median)
+    gap_min = max(_COLUMN_GAP_MIN, _COLUMN_GAP_RATIO * median)
+
+    # Cluster fragment x-starts into column anchors.
+    starts = sorted(f.x for line in lines for f in line.fragments)
+    clusters: list[list[float]] = []
+    for x in starts:
+        if clusters and x - clusters[-1][-1] <= x_tol:
+            clusters[-1].append(x)
+        else:
+            clusters.append([x])
+    centers = [sum(cluster) / len(cluster) for cluster in clusters]
+    if len(centers) < 2:
+        return None
+
+    def nearest(x: float) -> int | None:
+        best: int | None = None
+        best_dist = x_tol
+        for col, center in enumerate(centers):
+            dist = abs(x - center)
+            if dist <= best_dist:
+                best = col
+                best_dist = dist
+        return best
+
+    # Assign every fragment to a column; reject on any miss.
+    assignments: list[dict[int, list[Fragment]]] = []
+    usage = [0] * len(centers)
+    for line in lines:
+        by_col: dict[int, list[Fragment]] = {}
+        for frag in line.fragments:
+            col = nearest(frag.x)
+            if col is None:
+                return None
+            by_col.setdefault(col, []).append(frag)
+        assignments.append(by_col)
+        for col in by_col:
+            usage[col] += 1
+    min_usage = max(2, int(len(lines) * _COLUMN_MIN_USAGE + 0.999))
+    if any(count < min_usage for count in usage):
+        return None
+    if any(len(by_col) < 2 for by_col in assignments):
+        return None
+
+    # Adjacent columns must be separated by a real gutter on every row.
+    for by_col in assignments:
+        ordered = sorted(
+            (frag for frags in by_col.values() for frag in frags),
+            key=lambda f: f.x,
+        )
+        cols = [nearest(f.x) for f in ordered]
+        for index_in_row, (frag, col) in enumerate(
+            zip(ordered, cols, strict=True)
+        ):
+            if index_in_row == 0:
+                continue
+            prev = ordered[index_in_row - 1]
+            prev_col = cols[index_in_row - 1]
+            if col != prev_col and frag.x - prev.right <= gap_min:
+                return None
+
+    rows = [
+        [_cell_text(by_col.get(col, [])) for col in range(len(centers))]
+        for by_col in assignments
+    ]
+    if any(not any(cell for cell in row) for row in rows):
+        return None
+
+    first_line = lines[0]
+    header_rows = (
+        1
+        if all(frag.bold for frag in first_line.fragments)
+        else 0
+    )
+
+    x0 = min(f.x for line in lines for f in line.fragments)
+    x1 = max(f.right for line in lines for f in line.fragments)
+    y0 = min(line.y for line in lines)
+    y1 = max(line.y + line.height for line in lines)
+    return TableSpec(
+        rows=rows,
+        header_rows=header_rows,
+        x=x0,
+        y=y0,
+        width=max(0.1, x1 - x0),
+        height=max(0.1, y1 - y0),
+        font_size=median,
+    )
+
+
+def _cell_text(fragments: list[Fragment]) -> str:
+    """Join a column's fragments into plain cell text."""
+    parts: list[str] = []
+    prev_right: float | None = None
+    prev_size = 12.0
+    for frag in sorted(fragments, key=lambda f: f.x):
+        text = _WS_RE.sub(" ", frag.text).strip()
+        if not text:
+            continue
+        if (
+            prev_right is not None
+            and frag.x - prev_right > _SPACE_GAP_RATIO * prev_size
+        ):
+            parts.append(" ")
+        parts.append(text)
+        prev_right = frag.right
+        prev_size = frag.font_size
+    return "".join(parts).strip()
 
 
 def _make_block(

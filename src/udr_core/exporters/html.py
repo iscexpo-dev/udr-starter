@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Semantic HTML exporter (M5).
 
 Serializes a ``Document`` to clean HTML5 — no theme, no inline styles.

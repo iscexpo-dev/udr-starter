@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Acceptance tests for the M4.7 processor infrastructure + OCR."""
 
 from __future__ import annotations

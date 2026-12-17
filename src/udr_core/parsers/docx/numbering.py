@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """List numbering resolution for the DOCX parser.
 
 ``w:numPr`` on a paragraph references a ``w:num`` in

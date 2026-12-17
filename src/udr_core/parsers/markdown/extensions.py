@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Payload schemas for ``udr.markdown`` extension items.
 
 Markdown constructs without a core UDR kind (fenced code blocks, raw HTML

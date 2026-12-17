@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """M5 exporter infrastructure and round-trip tests."""
 
 from __future__ import annotations
@@ -50,7 +52,9 @@ def reparse(text: str, name: str) -> Document:
 class TestRegistry:
     def test_builtin_exporters(self) -> None:
         registry = ExporterRegistry.builtin()
-        assert registry.exporters() == ("html", "markdown", "plaintext")
+        assert registry.exporters() == (
+            "html", "markdown", "pdf", "plaintext"
+        )
 
     def test_unknown_exporter(self) -> None:
         with pytest.raises(ExporterError) as exc:

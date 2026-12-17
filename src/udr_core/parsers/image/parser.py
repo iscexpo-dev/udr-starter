@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Image parser: single image file -> ``PictureItem`` + ``Asset``.
 
 The whole source is treated as one picture: format and dimensions are

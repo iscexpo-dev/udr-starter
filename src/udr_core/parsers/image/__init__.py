@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Image ingestion: raster/vector image files -> ``PictureItem`` + ``Asset``.
 
 Dimensions and media type are sniffed from magic bytes (no decoding

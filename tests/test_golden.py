@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """M4.9 golden corpus, cross-format equivalence, perf and fuzz smoke."""
 
 from __future__ import annotations
@@ -36,6 +38,9 @@ FIXTURES = {
     "sample.docx": "docx",
     "sample.epub": "epub",
     "sample.png": "image",
+    "sample.xlsx": "xlsx",
+    "sample.pptx": "pptx",
+    "sample.odt": "odt",
 }
 
 # Generous CI budget for parse+render of the perf fixture; the recorded
@@ -169,6 +174,48 @@ class TestCrossFormatEquivalence:
                 html, "udr-default", design_system=design_system
             )
             assert rendered_texts(md_out) == rendered_texts(html_out)
+
+
+class TestPackageFixtures:
+    """M13: the package-format fixtures carry the shared semantic
+    content (title, table, media) where the format allows it."""
+
+    def test_xlsx_shared_table(self) -> None:
+        doc = parse_fixture("sample.xlsx")
+        assert doc.title == "Golden Sample"
+        tables = [i for i in doc.items if isinstance(i, TableItem)]
+        assert len(tables) == 1
+        cells = [
+            c.text for row in tables[0].rows for c in row.cells
+        ]
+        assert cells == ["Name", "Value", "alpha", "1", "beta", "2"]
+
+    def test_pptx_slides_geometry_and_media(self) -> None:
+        doc = parse_fixture("sample.pptx")
+        assert doc.title == "Golden Sample"
+        assert len(doc.pages) == 2
+        sections = [i for i in doc.items if isinstance(i, SectionItem)]
+        assert [s.title for s in sections] == ["Golden Sample", "Details"]
+        tables = [i for i in doc.items if isinstance(i, TableItem)]
+        assert len(tables) == 1
+        assert doc.assets, "expected materialized slide image"
+        by_id = {i.id: i for i in doc.items}
+        for section in sections:
+            for cid in section.children:
+                item = by_id[cid]
+                assert item.layout, (
+                    f"{type(item).__name__} lacks slide geometry"
+                )
+
+    def test_odt_structure(self) -> None:
+        doc = parse_fixture("sample.odt")
+        assert doc.title == "Golden Sample"
+        sections = [i for i in doc.items if isinstance(i, SectionItem)]
+        titles = {s.title for s in sections}
+        assert {"Golden Sample", "Details"} <= titles
+        assert any(isinstance(i, TableItem) for i in doc.items)
+        assert any(isinstance(i, GroupItem) for i in doc.items)
+        assert doc.assets, "expected materialized ODT image"
 
 
 class TestPerformanceSmoke:

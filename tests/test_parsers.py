@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 from __future__ import annotations
 
 import io
@@ -83,7 +85,8 @@ class TestRegistry:
         registry = ParserRegistry.builtin()
         names = [p.metadata.name for p in registry.parsers()]
         assert names == [
-            "docx", "epub", "html", "image", "markdown", "pdf", "plaintext"
+            "docx", "epub", "html", "image", "markdown", "odt", "pdf",
+            "plaintext", "pptx", "xlsx",
         ]
 
     def test_select_by_extension(self) -> None:

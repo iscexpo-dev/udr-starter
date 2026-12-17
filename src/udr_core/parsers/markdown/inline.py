@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Inline token conversion: markdown-it inline children -> TextRuns."""
 
 from __future__ import annotations

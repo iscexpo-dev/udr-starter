@@ -1,3 +1,5 @@
+# Copyright (c) KhulnaSoft, Ltd. All rights reserved.
+# Licensed under the MIT License.
 """Header/footer furniture and footnote/endnote conversion.
 
 Headers and footers are emitted only for *explicit* references on each
