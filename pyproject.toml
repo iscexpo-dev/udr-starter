@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "udr-core"
-version = "1.0.0rc1"
+version = "1.0.0"
 description = "An extensible, Pydantic-based unified document representation."
 license = "MIT"
 readme = "README.md"
